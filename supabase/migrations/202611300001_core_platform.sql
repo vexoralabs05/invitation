@@ -73,9 +73,19 @@ create table if not exists public.templates (
   updated_at timestamptz not null default now()
 );
 
-alter table public.orders
-  add constraint orders_template_id_fkey
-  foreign key (template_id) references public.templates(id) on delete set null;
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'orders_template_id_fkey'
+      and conrelid = 'public.orders'::regclass
+  ) then
+    alter table public.orders
+      add constraint orders_template_id_fkey
+      foreign key (template_id) references public.templates(id) on delete set null;
+  end if;
+end;
+$;
 
 create index if not exists customer_access_user_idx on public.customer_access(user_id);
 create index if not exists orders_user_created_idx on public.orders(user_id, created_at desc);
@@ -183,6 +193,16 @@ for insert to authenticated with check (
       and a.can_create = true
       and (a.expires_at is null or a.expires_at > now())
   )
+  and (
+    invitations.rsvp_enabled = false
+    or exists (
+      select 1 from public.customer_access a
+      where a.user_id = (select auth.uid())
+        and a.product_key = invitations.product_key
+        and a.rsvp_enabled = true
+        and (a.expires_at is null or a.expires_at > now())
+    )
+  )
 );
 
 drop policy if exists "Users can update own invitations" on public.invitations;
@@ -196,6 +216,16 @@ with check (
       and a.product_key = invitations.product_key
       and a.can_create = true
       and (a.expires_at is null or a.expires_at > now())
+  )
+  and (
+    invitations.rsvp_enabled = false
+    or exists (
+      select 1 from public.customer_access a
+      where a.user_id = (select auth.uid())
+        and a.product_key = invitations.product_key
+        and a.rsvp_enabled = true
+        and (a.expires_at is null or a.expires_at > now())
+    )
   )
 );
 
@@ -213,3 +243,14 @@ for select to authenticated using (
 
 grant select on public.products, public.templates to anon, authenticated;
 grant select, insert, update, delete on public.products, public.customer_access, public.orders, public.templates to authenticated;
+
+-- Admins need operational visibility across customer-owned records.
+drop policy if exists "Admins manage invitations" on public.invitations;
+create policy "Admins manage invitations" on public.invitations
+for all to authenticated using ((select public.is_admin()))
+with check ((select public.is_admin()));
+
+drop policy if exists "Admins manage guests" on public.guests;
+create policy "Admins manage guests" on public.guests
+for all to authenticated using ((select public.is_admin()))
+with check ((select public.is_admin()));
