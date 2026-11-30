@@ -16,7 +16,7 @@ as $$
 $$;
 
 revoke all on function public.is_admin() from public;
-grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
 
 alter table public.invitations
   add column if not exists product_key text not null default 'wedding-invitations',
