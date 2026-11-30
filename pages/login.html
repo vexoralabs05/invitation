@@ -1,1 +1,52 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Customer Login | VEXORA LABS INVITATIONS</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="../assets/css/main.css"><link rel="stylesheet" href="../assets/css/responsive.css"></head><body><main class="section-pad"><div class="container" style="max-width:510px;text-align:center"><a class="brand" style="justify-content:center" href="../index.html"><span class="brand-mark">V</span><span class="brand-copy"><strong>VEXORA</strong><small>LABS INVITATIONS</small></span></a><p class="eyebrow" style="margin-top:55px">CUSTOMER PORTAL · PHASE 02</p><h1 style="font:46px var(--serif)">Welcome <em style="color:var(--gold)">back.</em></h1><p class="body-copy" style="margin:0 auto 28px">Customer accounts are not open yet. Login and secure account access will be activated in Phase 02.</p><div class="quote-section" style="padding:28px"><p style="font:italic 21px var(--serif);margin:0">Your invitation workspace is coming soon.</p></div><a class="btn btn-dark" style="margin-top:28px" href="../index.html">Back to home ↗</a><p style="font-size:11px;color:var(--muted);margin-top:22px">New here? <a href="register.html" style="text-decoration:underline">Create an account</a> when registration opens.</p></div></main><script src="../assets/js/main.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Customer Login | VEXORA LABS INVITATIONS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/main.css"><link rel="stylesheet" href="../assets/css/responsive.css">
+<style>
+.auth-wrap{width:min(100% - 36px,500px);margin:0 auto;padding:54px 0 70px}
+.auth-brand{display:flex;justify-content:center;margin-bottom:42px}
+.auth-panel{background:#fff;border:1px solid rgba(0,0,0,.08);padding:clamp(24px,5vw,42px);text-align:left}
+.auth-panel h1{text-align:center;font:clamp(36px,8vw,48px) var(--serif);margin:8px 0 10px}
+.auth-lead{text-align:center;color:var(--muted);margin:0 auto 28px;max-width:360px}
+.auth-form{display:grid;gap:16px}
+.auth-field{display:grid;gap:7px;text-align:left}
+.auth-field label{font-size:12px;font-weight:700;letter-spacing:.04em}
+.auth-field input{width:100%;min-height:48px;padding:12px 14px;border:1px solid #dedbd4;background:#fff;border-radius:2px;font:inherit;color:#25231f}
+.auth-field input:focus{outline:2px solid var(--gold);outline-offset:1px}
+.auth-submit{width:100%;justify-content:center;min-height:50px;cursor:pointer}
+.auth-submit:disabled{opacity:.65;cursor:wait}
+.auth-status{padding:12px 14px;margin:0 0 16px;font-size:13px;line-height:1.5;background:#f3f0e9;color:#403b32}
+.auth-status[data-state="error"]{background:#fff0ed;color:#9b3022}
+.auth-links{text-align:center;font-size:12px;color:var(--muted);margin:20px 0 0}
+.auth-links a{text-decoration:underline;color:inherit}
+.auth-back{text-align:center;margin-top:22px;font-size:12px}
+@media(max-width:480px){.auth-wrap{padding-top:30px}.auth-panel{padding:22px 18px}}
+</style>
+</head>
+<body>
+<main class="auth-wrap">
+<div class="auth-brand"><a class="brand" href="../index.html"><span class="brand-mark">V</span><span class="brand-copy"><strong>VEXORA</strong><small>LABS INVITATIONS</small></span></a></div>
+<section class="auth-panel">
+<p class="eyebrow" style="text-align:center">CUSTOMER PORTAL</p>
+<h1>Welcome <em style="color:var(--gold)">back.</em></h1>
+<p class="auth-lead">Sign in to access your invitation workspace.</p>
+<p class="auth-status" data-auth-status role="status" aria-live="polite" hidden></p>
+<form class="auth-form" data-auth-form="login">
+<div class="auth-field"><label for="login-email">EMAIL ADDRESS</label><input id="login-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required></div>
+<div class="auth-field"><label for="login-password">PASSWORD</label><input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Your password" required minlength="8"></div>
+<button class="btn btn-dark auth-submit" type="submit">Log in <span>↗</span></button>
+</form>
+<p class="auth-links"><a href="reset-password.html">Forgot your password?</a><br><br>New to VEXORA? <a href="register.html">Create an account</a></p>
+</section>
+<p class="auth-back"><a href="../index.html">← Back to home</a></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../assets/js/supabase-config.js"></script>
+<script src="../assets/js/auth.js"></script>
+</body>
+</html>
