@@ -14,6 +14,7 @@
 
   const header = document.createElement('header');
   header.className = 'site-header shared-site-header';
+  header.id = 'top';
   header.innerHTML = `
     <div class="container nav-wrap">
       <a class="brand" href="/" aria-label="VEXORA Invitations home">
