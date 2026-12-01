@@ -1,0 +1,74 @@
+# VEXORA Invitations — Admin and customer workspace setup
+
+## 1. Apply the new database migration
+
+In Supabase Dashboard, open **SQL Editor** and run the complete file:
+
+`supabase/migrations/202612010001_customer_services_budget.sql`
+
+It must be run after:
+- `supabase/schema.sql`
+- `supabase/migrations/202611300001_core_platform.sql`
+
+Do not run only a fragment of the migration.
+
+## 2. Promote the business owner's account to admin
+
+First create a normal account through the live registration page and confirm its email. Then, in Supabase SQL Editor, run this statement after replacing the email with the exact owner/admin email:
+
+```sql
+update public.profiles
+set role = 'admin'
+where lower(email) = lower('YOUR_ADMIN_EMAIL@example.com');
+```
+
+Check the result:
+
+```sql
+select id, full_name, email, role
+from public.profiles
+where lower(email) = lower('YOUR_ADMIN_EMAIL@example.com');
+```
+
+Only trusted VEXORA administrators should be assigned the `admin` role. Never add an admin role selector to public registration. Do not put the Supabase service-role/secret key in browser code.
+
+## 3. Pages after Cloudflare deploys the GitHub main branch
+
+- Customer login: `https://invitation.vexoralabs.com.lk/pages/login.html`
+- Customer workspace: `https://invitation.vexoralabs.com.lk/pages/dashboard.html`
+- Admin console: `https://invitation.vexoralabs.com.lk/pages/admin.html`
+
+Login redirects customers to the customer workspace. The admin console checks the signed-in profile role and refuses access unless it is `admin`.
+
+## 4. Service approval workflow
+
+1. Customer signs in and requests one or more services.
+2. New requests are stored as `pending`.
+3. Admin reviews requests in the Admin console.
+4. Admin approves or rejects the request.
+5. Only an `approved` service is shown as active for that customer.
+6. Rejected requests can be submitted again.
+
+Available service keys:
+- `invitation_builder`
+- `rsvp`
+- `event_budget`
+- `expense_tracker`
+
+## 5. Event budget and expenses
+
+The customer needs both `event_budget` and `expense_tracker` approvals before the combined budget/expense tools are enabled. Budget and expense rows are owner-scoped by Row Level Security. Amounts are stored as numeric values in LKR by default.
+
+## 6. Smoke test
+
+- Sign in as a normal customer; confirm the dashboard opens.
+- Request Event budget planner and Expense tracker.
+- Confirm both requests appear in the admin console.
+- Approve them as an admin.
+- Refresh the customer dashboard; create an event budget and add an expense.
+- Sign in as a different customer and confirm the first customer's records are not visible.
+- Sign in as a non-admin and confirm `/pages/admin.html` denies access.
+
+## Important current scope
+
+This release provides account workspace, service request/approval, order and invitation summaries, and basic event budget/expense entry. It does not yet include a complete invitation editor, guest import, live RSVP guest-facing form, charts/export, payments, notifications, or audit history. Those require additional implementation and testing before accepting real customer data.
