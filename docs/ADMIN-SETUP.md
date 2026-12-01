@@ -72,3 +72,48 @@ The customer needs both `event_budget` and `expense_tracker` approvals before th
 ## Important current scope
 
 This release provides account workspace, service request/approval, order and invitation summaries, and basic event budget/expense entry. It does not yet include a complete invitation editor, guest import, live RSVP guest-facing form, charts/export, payments, notifications, or audit history. Those require additional implementation and testing before accepting real customer data.
+
+## 7. Two super-admins and sub-admin hierarchy
+
+The new migration is `supabase/migrations/202612020001_super_admin_hierarchy.sql`.
+Run it after the customer budget/service migration.
+
+Promote the two trusted owner accounts (both accounts must already be registered and email-confirmed). Replace both email placeholders, then run:
+
+```sql
+update public.profiles
+set role = 'super_admin'
+where lower(email) in (
+  lower('FIRST_OWNER_EMAIL@example.com'),
+  lower('SECOND_OWNER_EMAIL@example.com')
+);
+
+select id, full_name, email, role
+from public.profiles
+where role in ('super_admin', 'admin')
+order by role, email;
+```
+
+Keep exactly two super-admin accounts unless the business owners intentionally change this policy. Never promote an account using public registration fields.
+
+The existing `admin` role is the operational **sub-admin** role. Sub-admins can handle the operational admin console, customer list and service approvals. They cannot change profile roles or invite more staff. Only `super_admin` can invite sub-admins.
+
+### Deploy the secure invite Edge Function
+
+The GitHub file is `supabase/functions/create-sub-admin/index.ts`. Deploy it to the same Supabase project using the Supabase CLI:
+
+```bash
+supabase functions deploy create-sub-admin --project-ref uddyxcvqgfcxzvkvuvgx
+supabase secrets set SUPABASE_SERVICE_ROLE_KEY=YOUR_SERVICE_ROLE_SECRET --project-ref uddyxcvqgfcxzvkvuvgx
+```
+
+The project URL and anon key are available as Supabase Edge Function defaults; the service-role secret must be added as an Edge Function secret. Do not put this secret in `assets/js/supabase-config.js`, GitHub, or any browser JavaScript. If using the Dashboard, create/deploy the function from **Edge Functions** and add `SUPABASE_SERVICE_ROLE_KEY` under its secrets.
+
+After deployment, sign in as either super-admin and open `/pages/admin.html`. The Sub-admin management section appears only for super-admins. Enter a staff member's name and email; Supabase sends that person an invitation email. When they accept and finish account setup, they can sign in with the sub-admin role.
+
+### Important
+
+- Do not share either super-admin login.
+- A sub-admin cannot create another sub-admin or promote themselves.
+- The Edge Function checks the caller's current database role on every request.
+- Test with two owner accounts and one separate test sub-admin before using real customer data.
