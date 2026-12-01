@@ -42,7 +42,7 @@ $$;
 
 revoke all on function public.is_admin() from public;
 revoke all on function public.is_super_admin() from public;
-grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
 grant execute on function public.is_super_admin() to authenticated;
 
 -- Prevent operational sub-admins from changing customer roles or staff records.
