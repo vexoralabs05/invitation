@@ -30,7 +30,8 @@ function renderServices(){
  const name=document.createElement('strong');name.textContent=label;const state=document.createElement('span');state.className='pill '+(s?.status||'');state.textContent=s?.status||'not requested';row.append(name,state);el.append(row);
  });
 }
-function renderFinanceSummary(spent=0){const root=document.getElementById('finance-summary');root.innerHTML='';[['Planned budget',money(budgetTotal)],['Recorded expenses',money(spent)],['Remaining',money(budgetTotal-spent)]].forEach(([label,value])=>{const row=document.createElement('div');row.className='service-row';const a=document.createElement('span');a.textContent=label;const b=document.createElement('strong');b.textContent=value;row.append(a,b);root.append(row);});}\nfunction renderBudgetAccess(){
+function renderFinanceSummary(spent=0){const root=document.getElementById('finance-summary');root.innerHTML='';[['Planned budget',money(budgetTotal)],['Recorded expenses',money(spent)],['Remaining',money(budgetTotal-spent)]].forEach(([label,value])=>{const row=document.createElement('div');row.className='service-row';const a=document.createElement('span');a.textContent=label;const b=document.createElement('strong');b.textContent=value;row.append(a,b);root.append(row);});}
+function renderBudgetAccess(){
  const planner=allowed('event_budget'),tracker=allowed('expense_tracker');
  document.getElementById('budget-locked').hidden=planner&&tracker;
  document.getElementById('budget-tools').hidden=!(planner&&tracker);
