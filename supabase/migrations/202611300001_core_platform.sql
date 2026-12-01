@@ -73,7 +73,7 @@ create table if not exists public.templates (
   updated_at timestamptz not null default now()
 );
 
-do $
+do $$
 begin
   if not exists (
     select 1 from pg_constraint
@@ -85,7 +85,7 @@ begin
       foreign key (template_id) references public.templates(id) on delete set null;
   end if;
 end;
-$;
+$$;
 
 create index if not exists customer_access_user_idx on public.customer_access(user_id);
 create index if not exists orders_user_created_idx on public.orders(user_id, created_at desc);
