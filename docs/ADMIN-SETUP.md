@@ -78,21 +78,7 @@ This release provides account workspace, service request/approval, order and inv
 The new migration is `supabase/migrations/202612020001_super_admin_hierarchy.sql`.
 Run it after the customer budget/service migration.
 
-Promote the two trusted owner accounts (both accounts must already be registered and email-confirmed). Replace both email placeholders, then run:
-
-```sql
-update public.profiles
-set role = 'super_admin'
-where lower(email) in (
-  lower('FIRST_OWNER_EMAIL@example.com'),
-  lower('SECOND_OWNER_EMAIL@example.com')
-);
-
-select id, full_name, email, role
-from public.profiles
-where role in ('super_admin', 'admin')
-order by role, email;
-```
+The two nominated Super Admin accounts are `shenolperera5@gmail.com` and `thenulvidusitha10@gmail.com`. Both people must first register normally on the website and confirm their email addresses. Then run the guarded script `supabase/setup/promote-two-super-admins.sql` in Supabase SQL Editor. It will stop with an error unless both exact email addresses already exist in `public.profiles`, then promote both and display the result. Do not run a broad role update or expose role selection on public registration.
 
 Keep exactly two super-admin accounts unless the business owners intentionally change this policy. Never promote an account using public registration fields.
 
