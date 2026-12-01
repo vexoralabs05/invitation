@@ -124,3 +124,80 @@ for update to authenticated using (
   and reviewed_at is null
   and reviewed_by is null
 );
+
+-- Approved service requests also grant the corresponding invitation capabilities.
+-- Product-specific customer_access grants remain supported for finer admin control.
+drop policy if exists "Users can create own invitations" on public.invitations;
+create policy "Users can create own invitations" on public.invitations
+for insert to authenticated with check (
+  user_id = (select auth.uid())
+  and (
+    exists (
+      select 1 from public.customer_access a
+      where a.user_id = (select auth.uid())
+        and a.product_key = invitations.product_key
+        and a.can_create = true
+        and (a.expires_at is null or a.expires_at > now())
+    )
+    or exists (
+      select 1 from public.customer_services s
+      where s.user_id = (select auth.uid())
+        and s.service_key = 'invitation_builder'
+        and s.status = 'approved'
+    )
+  )
+  and (
+    invitations.rsvp_enabled = false
+    or exists (
+      select 1 from public.customer_access a
+      where a.user_id = (select auth.uid())
+        and a.product_key = invitations.product_key
+        and a.rsvp_enabled = true
+        and (a.expires_at is null or a.expires_at > now())
+    )
+    or exists (
+      select 1 from public.customer_services s
+      where s.user_id = (select auth.uid())
+        and s.service_key = 'rsvp'
+        and s.status = 'approved'
+    )
+  )
+);
+
+drop policy if exists "Users can update own invitations" on public.invitations;
+create policy "Users can update own invitations" on public.invitations
+for update to authenticated using (user_id = (select auth.uid()))
+with check (
+  user_id = (select auth.uid())
+  and (
+    exists (
+      select 1 from public.customer_access a
+      where a.user_id = (select auth.uid())
+        and a.product_key = invitations.product_key
+        and a.can_create = true
+        and (a.expires_at is null or a.expires_at > now())
+    )
+    or exists (
+      select 1 from public.customer_services s
+      where s.user_id = (select auth.uid())
+        and s.service_key = 'invitation_builder'
+        and s.status = 'approved'
+    )
+  )
+  and (
+    invitations.rsvp_enabled = false
+    or exists (
+      select 1 from public.customer_access a
+      where a.user_id = (select auth.uid())
+        and a.product_key = invitations.product_key
+        and a.rsvp_enabled = true
+        and (a.expires_at is null or a.expires_at > now())
+    )
+    or exists (
+      select 1 from public.customer_services s
+      where s.user_id = (select auth.uid())
+        and s.service_key = 'rsvp'
+        and s.status = 'approved'
+    )
+  )
+);
