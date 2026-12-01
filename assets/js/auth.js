@@ -46,8 +46,9 @@
         password: String(data.get('password') || '')
       });
       if (error) throw error;
-      setStatus('You are signed in successfully. Your customer dashboard is the next platform module being built.');
+      setStatus('Login successful. Opening your customer workspace…');
       loginForm.reset();
+      window.location.assign('/pages/dashboard.html');
     } catch (error) {
       setStatus(friendlyError(error), true);
     } finally {
@@ -81,7 +82,8 @@
       });
       if (error) throw error;
       if (result.session) {
-        setStatus('Your account has been created and you are signed in. The customer dashboard is coming next.');
+        setStatus('Your account has been created. Opening your customer workspace…');
+        window.location.assign('/pages/dashboard.html');
       } else {
         setStatus('Account created. Check your email for the confirmation link, then log in.');
       }
