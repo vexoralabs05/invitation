@@ -110,3 +110,17 @@ grant select, insert, update, delete on public.event_budgets, public.budget_expe
 drop trigger if exists event_budgets_set_updated_at on public.event_budgets;
 create trigger event_budgets_set_updated_at before update on public.event_budgets
 for each row execute function public.set_updated_at();
+
+-- Let a customer resubmit a previously rejected request, but never edit an
+-- approved/pending request or any administrator review fields.
+drop policy if exists "Customers resubmit rejected service requests" on public.customer_services;
+create policy "Customers resubmit rejected service requests" on public.customer_services
+for update to authenticated using (
+  user_id = (select auth.uid()) and status = 'rejected'
+) with check (
+  user_id = (select auth.uid())
+  and status = 'pending'
+  and admin_note = ''
+  and reviewed_at is null
+  and reviewed_by is null
+);
