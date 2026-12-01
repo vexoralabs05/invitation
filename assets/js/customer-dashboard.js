@@ -9,7 +9,9 @@ const money=n=>new Intl.NumberFormat('en-LK',{style:'currency',currency:'LKR',ma
 const allowed=k=>services.some(s=>s.service_key===k&&s.status==='approved');
 async function start(){
  const {data:{session},error}=await db.auth.getSession(); if(error||!session){location.replace('/pages/login.html');return;} user=session.user;
- const {data:profile}=await db.from('profiles').select('full_name,email').eq('id',user.id).maybeSingle();
+ const {data:profile,error:profileError}=await db.from('profiles').select('full_name,email,role').eq('id',user.id).maybeSingle();
+ if(profileError){say('Could not verify account role: '+profileError.message,true);return;}
+ if(profile?.role==='super_admin'||profile?.role==='admin'){location.replace('/pages/admin.html');return;}
  document.getElementById('customer-name').textContent=profile?.full_name||user.user_metadata?.full_name||'Customer';
  document.getElementById('customer-email').textContent=profile?.email||user.email;
  document.getElementById('welcome').textContent='Signed in as '+user.email;
