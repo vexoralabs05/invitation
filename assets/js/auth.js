@@ -36,19 +36,39 @@
     button.textContent = busy ? 'Please wait…' : button.dataset.originalText;
   };
 
+  const redirectByRole = async (user) => {
+    // Read the authenticated user's own profile role before choosing a workspace.
+    const { data: profile, error } = await client
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error('Signed in, but could not verify your account role: ' + error.message);
+    }
+
+    if (profile?.role === 'super_admin' || profile?.role === 'admin') {
+      window.location.replace('/pages/admin.html');
+      return;
+    }
+
+    window.location.replace('/pages/dashboard.html');
+  };
+
   if (loginForm) loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     setBusy(loginForm, true);
     const data = new FormData(loginForm);
     try {
-      const { error } = await client.auth.signInWithPassword({
+      const { data: result, error } = await client.auth.signInWithPassword({
         email: String(data.get('email') || '').trim(),
         password: String(data.get('password') || '')
       });
       if (error) throw error;
-      setStatus('Login successful. Opening your customer workspace…');
+      setStatus('Login successful. Checking your account permissions…');
       loginForm.reset();
-      window.location.assign('/pages/dashboard.html');
+      await redirectByRole(result.user);
     } catch (error) {
       setStatus(friendlyError(error), true);
     } finally {
