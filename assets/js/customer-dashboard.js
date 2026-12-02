@@ -74,6 +74,17 @@ async function loadGuests(){
   details.append(name,meta);
   const response=x.rsvps?.[0],status=document.createElement('span');status.className='guest-status '+(response?.response||'');
   status.textContent=response?response.response.toUpperCase()+' · '+(response.party_size||1)+' guest(s)':'AWAITING RSVP';
+  const edit=document.createElement('button');edit.type='button';edit.textContent='Edit';edit.setAttribute('aria-label','Edit '+x.full_name);
+  edit.addEventListener('click',()=>{
+   const form=document.getElementById('guest-form');form.elements.namedItem('guest_id').value=x.id;
+   form.elements.namedItem('full_name').value=x.full_name||'';
+   form.elements.namedItem('email').value=x.email||'';
+   form.elements.namedItem('phone').value=x.phone||'';
+   document.getElementById('guest-submit').textContent='Save guest';
+   document.getElementById('guest-cancel').hidden=false;
+   form.scrollIntoView({behavior:'smooth',block:'center'});
+   form.elements.namedItem('full_name').focus();
+  });
   const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.setAttribute('aria-label','Remove '+x.full_name);
   remove.addEventListener('click',async()=>{
    if(!window.confirm('Remove '+x.full_name+' from this guest list?'))return;
@@ -81,21 +92,32 @@ async function loadGuests(){
    if(error){say('Could not remove guest: '+error.message,true);return;}
    say('Guest removed.');await loadGuests();
   });
-  row.append(details,status,remove);root.append(row);
+  row.append(details,status,edit,remove);root.append(row);
  });
 }
 document.getElementById('guest-invitation').addEventListener('change',loadGuests);
+function resetGuestForm(){
+ const form=document.getElementById('guest-form');form.reset();form.elements.namedItem('guest_id').value='';
+ document.getElementById('guest-submit').textContent='Add guest';
+ document.getElementById('guest-cancel').hidden=true;
+}
+document.getElementById('guest-cancel').addEventListener('click',resetGuestForm);
 document.getElementById('guest-form').addEventListener('submit',async e=>{
  e.preventDefault();
  const invitationId=document.getElementById('guest-invitation').value;
  if(!invitationId){say('Select an invitation first.',true);return;}
- const f=new FormData(e.currentTarget);
- const payload={invitation_id:invitationId,full_name:String(f.get('full_name')||'').trim(),email:String(f.get('email')||'').trim().toLowerCase()||null,phone:String(f.get('phone')||'').trim()||null};
- const button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;
- const {error}=await db.from('guests').insert(payload);
+ const f=new FormData(e.currentTarget),guestId=String(f.get('guest_id')||'');
+ const payload={full_name:String(f.get('full_name')||'').trim(),email:String(f.get('email')||'').trim().toLowerCase()||null,phone:String(f.get('phone')||'').trim()||null};
+ if(!guestId)payload.invitation_id=invitationId;
+ const button=document.getElementById('guest-submit');button.disabled=true;
+ const query=guestId
+  ?db.from('guests').update(payload).eq('id',guestId).eq('invitation_id',invitationId)
+  :db.from('guests').insert(payload);
+ const {data,error}=await query.select('id').single();
  button.disabled=false;
- if(error){say('Could not add guest: '+error.message,true);return;}
- say('Guest added to the invitation.');e.currentTarget.reset();await loadGuests();
+ if(error||!data?.id){say('Could not save guest: '+(error?.message||'Record was not updated.'),true);return;}
+ say(guestId?'Guest details updated.':'Guest added to the invitation.');
+ resetGuestForm();await loadGuests();
 });
 document.getElementById('export-guests').addEventListener('click',()=>{
  const invitationId=document.getElementById('guest-invitation').value;
