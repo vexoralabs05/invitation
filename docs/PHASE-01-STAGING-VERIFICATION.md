@@ -10,7 +10,7 @@ This runbook closes the database-verification portion of Phase 01. It is intenti
 - Do not paste database passwords, access tokens, anon keys, or service-role keys into chat, GitHub issues, screenshots, or this document.
 - Do not expose the service-role key in browser code. The SQL Editor is sufficient for the read-only inspection queries below.
 - Take a database backup/snapshot before applying any migration.
-- Do not apply migration 010 until the migration-history and schema checks in section 2 pass.
+- Do not apply migrations 010 or 011 until the migration-history and schema checks in section 2 pass.
 - Apply migrations in order. Never mark a migration as applied manually just to make the history look complete.
 
 ## 2. Confirm migration history
@@ -30,12 +30,13 @@ where version in (
   '202612020007',
   '202612020008',
   '202612020009',
-  '202612020010'
+  '202612020010',
+  '202612020011'
 )
 order by version;
 ```
 
-Expected: the repository's migrations 001–010 appear in order. Supabase installations can differ in migration-history table layout; if this query errors, inspect the migration history through the Supabase CLI or Dashboard rather than creating or editing the history table.
+Expected: the repository's migrations 001–011 appear in order. Supabase installations can differ in migration-history table layout; if this query errors, inspect the migration history through the Supabase CLI or Dashboard rather than creating or editing the history table.
 
 **Stop condition:** if any migration 001–009 is missing, do not apply 010 in isolation. Reconcile the actual database with the repository migration chain first.
 
@@ -131,7 +132,18 @@ Only after section 2 confirms migrations 001–009 and section 3 has been review
 
 Do not apply the SQL twice manually if the migration runner reports that it has already been applied. Investigate the migration state first.
 
-## 5. Required authenticated-role test matrix
+## 5. Apply migration 011 in staging
+
+Migration 011 explicitly revokes legacy column-level UPDATE grants on `customer_services`. This is necessary because revoking a table-level UPDATE grant does not remove separately granted column privileges.
+
+Only after the actual database has been reconciled through migrations 001–010, reviewed and backed up:
+
+1. Review `supabase/migrations/202612020011_revoke_legacy_column_update_grants.sql`.
+2. Apply it once through the migration workflow.
+3. Re-run the column-level and table-level privilege queries in section 3.
+4. Confirm `authenticated` has UPDATE only on `status`, `admin_note`, `reviewed_at`, and `reviewed_by` for `customer_services`.
+
+## 6. Required authenticated-role test matrix
 
 Use separate browser sessions or isolated test accounts. Create disposable staging records only. Never test by changing real customer data.
 
