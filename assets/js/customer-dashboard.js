@@ -33,9 +33,16 @@ function renderServices(){
 function renderFinanceSummary(spent=0){const root=document.getElementById('finance-summary');root.innerHTML='';[['Planned budget',money(budgetTotal)],['Recorded expenses',money(spent)],['Remaining',money(budgetTotal-spent)]].forEach(([label,value])=>{const row=document.createElement('div');row.className='service-row';const a=document.createElement('span');a.textContent=label;const b=document.createElement('strong');b.textContent=value;row.append(a,b);root.append(row);});}
 function renderBudgetAccess(){
  const planner=allowed('event_budget'),tracker=allowed('expense_tracker');
- document.getElementById('budget-locked').hidden=planner&&tracker;
- document.getElementById('budget-tools').hidden=!(planner&&tracker);
- if(planner&&tracker)loadBudgets();
+ const locked=document.getElementById('budget-locked');
+ const tools=document.getElementById('budget-tools');
+ const budgetForm=document.getElementById('budget-form');
+ const expenseForm=document.getElementById('expense-form');
+ tools.hidden=!(planner||tracker);
+ locked.hidden=planner||tracker;
+ locked.textContent='Budget planner සහ expense tracker සඳහා වෙන වෙනම අවසර ඉල්ලන්න.';
+ budgetForm.hidden=!planner;
+ expenseForm.hidden=!tracker;
+ if(planner||tracker)loadBudgets();
 }
 async function loadTemplateCatalog(){const root=document.getElementById('template-catalog');if(!root)return;const {data,error}=await db.from('templates').select('id,title,description,product_key,html_path,preview_image_url').eq('status','published').order('created_at',{ascending:false});root.innerHTML='';if(error){root.textContent=error.message;return}if(!data?.length){root.textContent='දැනට templates publish කර නැත.';return}data.forEach(t=>{const row=document.createElement('div');row.className='data-row';const info=document.createElement('div'),title=document.createElement('strong'),desc=document.createElement('p');title.textContent=t.title;desc.textContent=(t.description||'')+' · '+t.product_key;info.append(title,desc);row.append(info);const preview=document.createElement('a');preview.href=t.html_path;preview.target='_blank';preview.rel='noopener';preview.textContent='Preview';row.append(preview);const btn=document.createElement('button');btn.textContent='Request design';btn.onclick=async()=>{const {error}=await db.from('orders').insert({user_id:user.id,product_key:t.product_key,template_id:t.id,customer_note:'Template request: '+t.title,status:'pending',admin_note:''});if(error){say(error.message,true);return}say('Design request sent. VEXORA team will contact you.');loadOrders()};row.append(btn);root.append(row)})}
 async function loadOrders(){const {data,error}=await db.from('orders').select('id,status,product_key,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(8);const el=document.getElementById('orders');el.innerHTML='';if(error){el.textContent='No order information available yet.';return;}if(!data?.length){el.textContent='No orders yet.';return;}data.forEach(x=>{const d=document.createElement('div');d.className='data-row';d.textContent=x.product_key.replaceAll('-',' ')+' · '+x.status;el.append(d);});}
@@ -145,7 +152,22 @@ document.getElementById('export-guests').addEventListener('click',()=>{
  });
 });
 document.getElementById('service-request').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),key=f.get('service_key');const existing=services.find(s=>s.service_key===key);if(existing&&['pending','approved'].includes(existing.status)){say('This service is already '+existing.status+'.');return;}const {error}=await db.from('customer_services').upsert({user_id:user.id,service_key:key,status:'pending',customer_note:String(f.get('customer_note')||'')},{onConflict:'user_id,service_key'});if(error){say(error.message,true);return;}say('Service request sent. It will become active only after admin approval.');e.currentTarget.reset();await loadServices();});
-async function loadBudgets(){const {data,error}=await db.from('event_budgets').select('*').eq('user_id',user.id).order('created_at',{ascending:false});const el=document.getElementById('budget-list');el.innerHTML='';if(error){say(error.message,true);return;}budgetTotal=(data||[]).reduce((sum,b)=>sum+Number(b.planned_amount||0),0);renderFinanceSummary();const select=document.querySelector('#expense-form select');select.innerHTML='';(data||[]).forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=b.event_name;select.append(o);const d=document.createElement('div');d.className='data-row';d.textContent=b.event_name+' · Planned '+money(b.planned_amount);el.append(d);});document.getElementById('expense-form').hidden=!(data||[]).length;await loadExpenses();}
+async function loadBudgets(){
+ const {data,error}=await db.from('event_budgets').select('*').eq('user_id',user.id).order('created_at',{ascending:false});
+ const el=document.getElementById('budget-list');el.innerHTML='';
+ if(error){say('Could not load event budgets: '+error.message,true);return;}
+ const rows=data||[],planner=allowed('event_budget'),tracker=allowed('expense_tracker');
+ budgetTotal=rows.reduce((sum,b)=>sum+Number(b.planned_amount||0),0);
+ renderFinanceSummary();
+ const select=document.querySelector('#expense-form select');select.replaceChildren();
+ rows.forEach(b=>{
+  const o=document.createElement('option');o.value=b.id;o.textContent=b.event_name;select.append(o);
+  if(planner){const d=document.createElement('div');d.className='data-row';d.textContent=b.event_name+' · Planned '+money(b.planned_amount);el.append(d);}
+ });
+ document.getElementById('expense-form').hidden=!tracker||!rows.length;
+ if(!rows.length&&planner)el.textContent='Create your first event budget to start tracking expenses.';
+ if(tracker)await loadExpenses();
+}
 async function loadExpenses(){const {data,error}=await db.from('budget_expenses').select('description,category,amount,expense_date,paid').eq('user_id',user.id).order('expense_date',{ascending:false}).limit(30);const el=document.getElementById('expense-list');el.innerHTML='';if(error){say(error.message,true);return;}const spent=(data||[]).reduce((sum,x)=>sum+Number(x.amount||0),0);renderFinanceSummary(spent);if(!data?.length){el.textContent='No expenses recorded yet.';return;}data.forEach(x=>{const d=document.createElement('div');d.className='data-row';d.textContent=x.expense_date+' · '+x.category+' — '+x.description+' · '+money(x.amount);el.append(d);});}
 document.getElementById('budget-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const {error}=await db.from('event_budgets').insert({user_id:user.id,event_name:f.get('event_name'),planned_amount:Number(f.get('planned_amount'))});if(error){say(error.message,true);return;}say('Event budget created.');e.currentTarget.reset();loadBudgets();});
 document.getElementById('expense-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const {error}=await db.from('budget_expenses').insert({user_id:user.id,budget_id:f.get('budget_id'),category:f.get('category'),description:f.get('description'),amount:Number(f.get('amount')),expense_date:f.get('expense_date')||new Date().toISOString().slice(0,10)});if(error){say(error.message,true);return;}say('Expense added.');e.currentTarget.reset();loadExpenses();});
