@@ -24,7 +24,7 @@ $('title').addEventListener('input',()=>{if(!invitationId&&!value('slug')){$('sl
 async function load(){
  const {data:{session},error}=await db.auth.getSession();if(error||!session){location.replace('/pages/login.html');return;}user=session.user;
  if(invitationId){
-  const {data,error}=await db.from('invitations').select(fields.join(',')).eq('id',invitationId).eq('user_id',user.id).single();
+  const {data,error}=await db.from('invitations').select([...fields, 'content'].join(',')).eq('id',invitationId).eq('user_id',user.id).single();
   if(error||!data){say('Could not load this invitation. Check that it belongs to your account.',true);return;}
   fields.forEach(k=>{const el=form.elements.namedItem(k);if(el&&data[k]!=null){if(el.type==='checkbox')el.checked=Boolean(data[k]);else el.value=k==='event_date'?new Date(data[k]).toISOString().slice(0,16):data[k];}});
   if(data.content?.photo_url)$('photo').value=data.content.photo_url;
@@ -44,7 +44,8 @@ async function save(e){
  }catch(error){say(error.message||'Could not save invitation.',true);}
  finally{saving=false;button.disabled=false;button.textContent='SAVE DRAFT';}
 }
-form.addEventListener('submit',save);\n$('publish-button').addEventListener('click',async()=>{if(!invitationId){await save();if(!invitationId)return;}const {error}=await db.from('invitations').update({status:'published',public_enabled:true,rsvp_enabled:$('rsvp-enabled').checked}).eq('id',invitationId).eq('user_id',user.id);if(error){say('Publish failed: '+error.message,true);return;}say('Invitation published. Public link: '+location.origin+'/pages/invitation.html?slug='+encodeURIComponent(value('slug')));});
+form.addEventListener('submit',save);
+$('publish-button').addEventListener('click',async()=>{if(!invitationId){await save();if(!invitationId)return;}const {error}=await db.from('invitations').update({status:'published',public_enabled:true,rsvp_enabled:$('rsvp-enabled').checked}).eq('id',invitationId).eq('user_id',user.id);if(error){say('Publish failed: '+error.message,true);return;}say('Invitation published. Public link: '+location.origin+'/pages/invitation.html?slug='+encodeURIComponent(value('slug')));});
 $('preview-template').addEventListener('click',()=>{preview();say('Live preview updated.');});
 load().catch(e=>say(e.message,true));
 })();
