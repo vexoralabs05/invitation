@@ -42,12 +42,29 @@
 <div class="auth-field"><label for="login-password">PASSWORD</label><input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Your password" required minlength="8"></div>
 <button class="btn btn-dark auth-submit" type="submit">Log in <span>↗</span></button>
 </form>
+<section class="demo-access" aria-label="Frontend demo accounts" style="margin-top:22px;padding:16px;border:1px dashed #b9a98a;background:#faf8f3">
+<p style="font-size:11px;font-weight:700;letter-spacing:.08em;margin:0 0 8px">FRONTEND DEMO WORKSPACE</p>
+<p style="font-size:12px;color:#6b655b;margin:0 0 12px">Demo data stays in this browser only. Choose a role to preview its dashboard.</p>
+<div style="display:grid;gap:8px">
+<button type="button" class="btn btn-light" data-demo-login="customer@vexora.demo">Customer demo</button>
+<button type="button" class="btn btn-light" data-demo-login="admin@vexora.demo">Super Admin demo</button>
+<button type="button" class="btn btn-light" data-demo-login="staff@vexora.demo">Sub-admin demo</button>
+</div><small style="display:block;margin-top:10px;color:#777">Demo password: Demo1234!</small>
+</section>
 <p class="auth-links"><a href="reset-password.html">Forgot your password?</a><br><br>New to VEXORA? <a href="register.html">Create an account</a></p>
 </section>
 <p class="auth-back"><a href="../index.html">← Back to home</a></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../assets/js/supabase-config.js"></script>
+<script src="../assets/js/supabase-config.js"></script><script src="../assets/js/demo-mode.js"></script>
+<script>
+document.querySelectorAll('[data-demo-login]').forEach(button=>button.addEventListener('click',()=>{
+ localStorage.setItem('vexora_demo_mode','1');
+ document.getElementById('login-email').value=button.dataset.demoLogin;
+ document.getElementById('login-password').value='Demo1234!';
+ document.querySelector('[data-auth-form="login"]').requestSubmit();
+}));
+</script>
 <script src="../assets/js/auth.js"></script>
 <script src="../assets/js/shared-layout.js"></script>
 </body>
