@@ -91,7 +91,11 @@ Supported permissions:
 - Expired product entitlements must not be treated as active.
 - Order status and product entitlement are separate. Marking an order paid does not automatically grant access.
 
-## 7. Public invitations and RSVP
+## 7. Invitation media storage
+
+The `202612020008_invitation_media_storage.sql` migration creates the public `invitation-media` bucket. Public reads are intentional so published invitation pages can display cover images without authenticated sessions. Uploads are restricted to authenticated owners using the path format `<user-id>/<invitation-id>/<random-file-name>`, a 5 MB file-size limit and JPEG/PNG/WebP MIME allow-list. Customers should not upload confidential or sensitive images to this public bucket. Review Storage object policies after applying the migration.
+
+## 8. Public invitations and RSVP
 
 Public invitation details are returned by `get_public_invitation(p_slug)`, which selects only the fields intended for public display. RSVP writes use `submit_public_rsvp(...)` and are validated in a SECURITY DEFINER function with an empty search path and explicit grants.
 
