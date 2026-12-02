@@ -3,7 +3,9 @@
 Audit date: 2026-12-02  
 Repository: `vexoralabs05/invitation`  
 Audited ref: `feature/full-platform-build`  
-Audited HEAD: `98bc40ef2694d2f2fb5740ae59b0be00776f6b79`
+Initial audited HEAD: `98bc40ef2694d2f2fb5740ae59b0be00776f6b79`
+
+Follow-up remediation commits: migration 010 (`96976d64dfa079e3d24d08317bfb7453086ca59c`) and customer finance/service-request UI fix (`4b0f51ee9e408d55a26b4873042a85ce474466e3`).
 
 ## Scope and evidence
 
@@ -26,16 +28,16 @@ Files reviewed include all tracked application routes, application JavaScript, s
 
 ### High
 
-1. **Sub-admin service-review policy is row-scoped but not column-scoped.**  
-   Migration `202612020007_limit_service_review_policy.sql` narrows the earlier `FOR ALL` policy to `UPDATE`, but the authenticated role retains table-level UPDATE from the earlier grants. The policy checks that the sub-admin has `service_requests.review` for the row's customer, but does not constrain changed columns or preserve immutable request fields. A permitted sub-admin can potentially alter fields beyond the intended review outcome, such as `service_key`, `user_id` (within the assigned-customer predicate), or customer-supplied data. Replace broad UPDATE grants with least-privilege column grants and/or a guarded database function/trigger; add negative RLS tests.
+1. **Sub-admin service-review policy was row-scoped but not column-scoped.**  
+   Addressed in branch migration `202612020010_least_privilege_service_reviews_and_expense_budget_read.sql`: authenticated UPDATE is now limited to `status`, `admin_note`, `reviewed_at` and `reviewed_by`, and staff review is limited to pending-to-approved/rejected transitions with the caller recorded as reviewer. This remains unverified against a live staging database; add negative RLS tests before marking it fully closed.
 
 2. **Live database migration and RLS state is unverified.**  
    Repository documentation requires the complete migration chain through `202612020009_secure_guest_rsvp_tokens.sql` to be applied and tested in staging. The repository does not prove that any migration has been applied to the connected Supabase project. In particular, migration 009 replaces the earlier email-based public RSVP RPC with guest-token validation. Do not enable production RSVP until the live function definition and anonymous grants are verified.
 
 ### Medium
 
-3. **Expense-tracker-only entitlement currently conflicts with RLS.**  
-   The latest change allows the expense tracker UI to appear when only `expense_tracker` is approved, but `loadBudgets()` still selects `event_budgets`. The customer budget SELECT policy requires `event_budget`; therefore an expense-tracker-only customer cannot load the budgets needed to attach expenses. The product entitlement model and RLS policy need a deliberate dependency decision and matching UI behavior.
+3. **Expense-tracker-only entitlement conflicted with RLS.**  
+   Addressed in migration 010 with a SELECT-only event-budget policy for customers with `expense_tracker`. The customer dashboard now queries only budget IDs and names when the budget-planner entitlement is absent. This remains unverified against staging.
 
 4. **Public media bucket is public-read by design.**  
    Migration `202612020008_invitation_media_storage.sql` creates a public bucket. This is acceptable only for assets intentionally public on invitation pages. It is not suitable for private galleries, confidential uploads or guest-contributed media without a separate private-storage design and access controls.
@@ -82,9 +84,8 @@ Files reviewed include all tracked application routes, application JavaScript, s
 
 ## Recommended remediation order
 
-1. Restrict service-request UPDATE to reviewable columns and add SQL tests proving sub-admins cannot mutate immutable fields or affect unassigned customers.
-2. Verify migration history, actual table definitions, grants, policies, RPC definitions and Storage policies in a dedicated staging Supabase project.
-3. Resolve the expense-tracker entitlement/RLS dependency and test all entitlement combinations.
-4. Add SQL/RLS regression tests and browser end-to-end tests for customer, sub-admin, super-admin and anonymous guest flows.
-5. Reconcile stale docs and the closed/stale PR workflow.
-6. Only then close Phase 01 and begin the shared design-system architecture phase.
+1. Apply migration 010 in staging after verifying preceding migration history; test immutable service-request fields, valid review transitions, unassigned-customer denial and expense-tracker-only budget lookup.
+2. Verify actual table definitions, grants, policies, RPC definitions and Storage policies in a dedicated staging Supabase project.
+3. Add SQL/RLS regression tests and browser end-to-end tests for customer, sub-admin, super-admin and anonymous guest flows.
+4. Reconcile the closed/stale PR workflow and review the three commits present on `main` but absent from the feature branch.
+5. Only then close Phase 01 and begin the shared design-system architecture phase.
