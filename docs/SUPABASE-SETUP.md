@@ -26,6 +26,7 @@ For a new project, run:
 7. `supabase/migrations/202612020004_public_invitation_rsvp_rpc.sql`
 8. `supabase/migrations/202612020005_rsvp_abuse_controls.sql`
 9. `supabase/migrations/202612020006_close_legacy_subadmin_read_policies.sql`
+10. `supabase/migrations/202612020007_limit_service_review_policy.sql`
 
 If some migrations have already been applied, inspect the schema/migration history and apply only the missing changes in dependency order. The last migration is important: it removes older permissive SELECT policies that could otherwise let sub-admins read records outside their assigned customers.
 
