@@ -3,7 +3,7 @@
 A standalone digital invitation and event-management platform by VEXORA LABS.
 
 **Current development branch:** `feature/full-platform-build`  
-**Review pull request:** [#3](https://github.com/vexoralabs05/invitation/pull/3)  
+**Historical review PR:** [#3](https://github.com/vexoralabs05/invitation/pull/3) (closed, unmerged; its head is behind the current branch)  
 **Production status:** Not approved for production. Apply and verify the Supabase migrations in staging before release.
 
 ## Platform stack
@@ -51,19 +51,19 @@ Follow [docs/CLOUDFLARE-PAGES-SETUP.md](docs/CLOUDFLARE-PAGES-SETUP.md). This is
 - Customer workspace and service requests.
 - Invitation draft creation, editing, live preview and publishing.
 - Public invitation delivery through a restricted database RPC.
-- Public RSVP submission with input validation and per-invitation/email throttling.
+- Public RSVP submission with input validation, guest-specific tokens and per-guest throttling.
 - RSVP analytics and CSV export with spreadsheet-formula injection mitigation.
 - Super-admin staff provisioning, sub-admin permissions and customer assignments.
 - Customer event budgets and expense tracking, gated by approved services.
 
 ## Release blockers / external configuration
 
-The code repository cannot independently apply SQL to your Supabase project, configure Auth email delivery, deploy Edge Functions, set Cloudflare Pages dashboard settings, or verify live payment credentials. These are explicit release tasks. Payment gateway checkout/webhooks, invitation media uploads/storage, Turnstile server verification, and end-to-end browser tests must be completed or explicitly scoped out before claiming production readiness.
+The code repository cannot independently apply SQL to your Supabase project, configure Auth email delivery, deploy Edge Functions, set Cloudflare Pages dashboard settings, or verify live payment credentials. These are explicit release tasks. Payment gateway checkout/webhooks, private gallery and guest-contributed media, Turnstile server verification, and end-to-end browser tests must be completed or explicitly scoped out before claiming production readiness. Customer cover-image uploads are implemented, but the bucket is public-read and must not store confidential images.
 
 ## Development rules
 
 1. Continue on `feature/full-platform-build`.
-2. Keep changes in the draft PR #3 until reviewed.
+2. PR #3 is closed and unmerged with a head SHA behind the current feature branch. Do not treat it as the active review. Create a current review PR only after Phase 01 findings are resolved and the branch strategy is confirmed.
 3. Do not merge into `security-platform-phase1` or change Cloudflare's production branch without owner approval.
 4. Test with separate customer, sub-admin and super-admin accounts.
 5. Treat database RLS as the security boundary; hiding buttons in JavaScript is not authorization.
