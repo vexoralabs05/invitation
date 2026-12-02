@@ -19,7 +19,7 @@ This roadmap reflects the implementation on `feature/full-platform-build`. A che
 - [x] RLS policies for customer ownership and scoped staff access
 - [ ] Apply all migrations to staging and run role-isolation tests
 - [ ] Configure production SMTP, Auth URLs and recovery email delivery
-- [ ] Private media Storage bucket, upload policies and quotas
+- [x] Public invitation media bucket with owner-restricted uploads and 5 MB image limit
 
 ## Phase 03 — Invitation builder and public delivery
 - [x] Three initial design styles and live preview
@@ -30,7 +30,7 @@ This roadmap reflects the implementation on `feature/full-platform-build`. A che
 - [x] Public invitation RPC returns an allow-listed set of fields
 - [x] Upload invitation cover images to customer-scoped Supabase Storage
 - [ ] Add gallery/media uploads and venue map integration
-- [ ] Improve public renderer to fully apply each selected template
+- [x] Public renderer applies Classic, Floral and Modern template themes
 - [ ] Add share-card metadata and social preview QA
 
 ## Phase 04 — Guest and RSVP management
@@ -40,7 +40,7 @@ This roadmap reflects the implementation on `feature/full-platform-build`. A che
 - [x] RSVP updates by invitation/email and per-email throttling
 - [x] Admin RSVP analytics and CSV export
 - [ ] Guest editing, bulk CSV import and duplicate handling UX
-- [ ] Secure individual guest invitation links/tokens
+- [x] Secure individual guest RSVP links using random guest tokens
 - [ ] Email/WhatsApp invitation delivery and reminders
 - [ ] Cloudflare Turnstile verification and IP-based edge rate limiting
 - [ ] Test anonymous RSVP abuse cases and personal-data retention
