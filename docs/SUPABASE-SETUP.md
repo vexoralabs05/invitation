@@ -30,7 +30,7 @@ For a new project, run:
 11. `supabase/migrations/202612020008_invitation_media_storage.sql`
 12. `supabase/migrations/202612020009_secure_guest_rsvp_tokens.sql`
 
-If some migrations have already been applied, inspect the schema/migration history and apply only the missing changes in dependency order. The last migration is important: it removes older permissive SELECT policies that could otherwise let sub-admins read records outside their assigned customers.
+If some migrations have already been applied, inspect the schema/migration history and apply only the missing changes in dependency order. Migration `202612020006_close_legacy_subadmin_read_policies.sql` is important: it removes older permissive SELECT policies that could otherwise let sub-admins read records outside their assigned customers. Migration `202612020009_secure_guest_rsvp_tokens.sql` makes public RSVP submissions require a per-guest token.
 
 Confirm these tables exist: `profiles`, `invitations`, `guests`, `rsvps`, `products`, `customer_access`, `orders`, `templates`, `customer_services`, `event_budgets`, `budget_expenses`, `admin_permissions`, `admin_customer_assignments` and `rsvp_submission_log`.
 
