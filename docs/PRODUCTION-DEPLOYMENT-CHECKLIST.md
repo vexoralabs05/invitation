@@ -23,6 +23,8 @@ Review and apply the migrations in order in a staging project first:
 7. `202612020005_rsvp_abuse_controls.sql`
 8. `202612020006_close_legacy_subadmin_read_policies.sql`
 9. `202612020007_limit_service_review_policy.sql`
+10. `202612020008_invitation_media_storage.sql`
+11. `202612020009_secure_guest_rsvp_tokens.sql`
 
 Do not blindly rerun historical migrations or recreate tables. Check the actual database state first. Back up production before applying schema changes.
 
@@ -54,7 +56,9 @@ Use separate accounts for customer, sub-admin and super-admin. Do not test only 
 ### Public invitation and RSVP
 - Confirm unpublished/private invitations return no public data.
 - Confirm published invitations expose only the public fields.
-- Submit attending, declined and maybe responses.
+- Submit attending, declined and maybe responses using a guest-specific link.
+- Confirm a guest cannot access or update another guest's RSVP by changing only the email address.
+- Confirm a missing, invalid or revoked guest token cannot submit an RSVP.
 - Update an existing response using the same email.
 - Confirm a disabled RSVP cannot accept submissions.
 - Confirm email-window throttling works.
