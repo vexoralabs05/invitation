@@ -66,7 +66,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: invited, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, {
     data: { full_name: fullName },
-    redirectTo: new URL("/pages/login.html", appBaseUrl).toString(),
+    redirectTo: new URL("/pages/reset-password.html", appBaseUrl).toString(),
   });
   if (inviteError || !invited.user) return response(req, { error: inviteError?.message || "Unable to invite user" }, 400);
 
