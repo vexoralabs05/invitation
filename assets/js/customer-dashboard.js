@@ -30,7 +30,18 @@ function renderServices(){
  const name=document.createElement('strong');name.textContent=label;const state=document.createElement('span');state.className='pill '+(s?.status||'');state.textContent=s?.status||'not requested';row.append(name,state);el.append(row);
  });
 }
-function renderFinanceSummary(spent=0){const root=document.getElementById('finance-summary');root.innerHTML='';[['Planned budget',money(budgetTotal)],['Recorded expenses',money(spent)],['Remaining',money(budgetTotal-spent)]].forEach(([label,value])=>{const row=document.createElement('div');row.className='service-row';const a=document.createElement('span');a.textContent=label;const b=document.createElement('strong');b.textContent=value;row.append(a,b);root.append(row);});}
+function renderFinanceSummary(spent=0){
+ const root=document.getElementById('finance-summary');root.replaceChildren();
+ const rows=allowed('event_budget')
+  ?[['Planned budget',money(budgetTotal)],['Recorded expenses',money(spent)],['Remaining',money(budgetTotal-spent)]]
+  :allowed('expense_tracker')?[['Recorded expenses',money(spent)]]:[];
+ rows.forEach(([label,value])=>{
+  const row=document.createElement('div');row.className='service-row';
+  const a=document.createElement('span');a.textContent=label;
+  const b=document.createElement('strong');b.textContent=value;
+  row.append(a,b);root.append(row);
+ });
+}
 function renderBudgetAccess(){
  const planner=allowed('event_budget'),tracker=allowed('expense_tracker');
  const locked=document.getElementById('budget-locked');
@@ -151,13 +162,21 @@ document.getElementById('export-guests').addEventListener('click',()=>{
   const a=document.createElement('a');a.href=url;a.download='vexora-guest-list.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  });
 });
-document.getElementById('service-request').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),key=f.get('service_key');const existing=services.find(s=>s.service_key===key);if(existing&&['pending','approved'].includes(existing.status)){say('This service is already '+existing.status+'.');return;}const {error}=await db.from('customer_services').upsert({user_id:user.id,service_key:key,status:'pending',customer_note:String(f.get('customer_note')||'')},{onConflict:'user_id,service_key'});if(error){say(error.message,true);return;}say('Service request sent. It will become active only after admin approval.');e.currentTarget.reset();await loadServices();});
+document.getElementById('service-request').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),key=f.get('service_key');const existing=services.find(s=>s.service_key===key);if(existing&&['pending','approved'].includes(existing.status)){say('This service is already '+existing.status+'.');return;}let result;
+if(existing?.status==='rejected'){
+ result=await db.from('customer_services').update({status:'pending',admin_note:'',reviewed_at:null,reviewed_by:null}).eq('user_id',user.id).eq('service_key',key).eq('status','rejected').select('id').maybeSingle();
+}else{
+ result=await db.from('customer_services').insert({user_id:user.id,service_key:key,status:'pending',customer_note:String(f.get('customer_note')||'')}).select('id').single();
+}
+if(result.error||!result.data?.id){say('Could not submit the service request: '+(result.error?.message||'Request was not saved.'),true);return;}say('Service request sent. It will become active only after admin approval.');e.currentTarget.reset();await loadServices();});
 async function loadBudgets(){
- const {data,error}=await db.from('event_budgets').select('*').eq('user_id',user.id).order('created_at',{ascending:false});
- const el=document.getElementById('budget-list');el.innerHTML='';
+ const planner=allowed('event_budget'),tracker=allowed('expense_tracker');
+ const columns=planner?'*':'id,event_name';
+ const {data,error}=await db.from('event_budgets').select(columns).eq('user_id',user.id).order('created_at',{ascending:false});
+ const el=document.getElementById('budget-list');el.replaceChildren();
  if(error){say('Could not load event budgets: '+error.message,true);return;}
- const rows=data||[],planner=allowed('event_budget'),tracker=allowed('expense_tracker');
- budgetTotal=rows.reduce((sum,b)=>sum+Number(b.planned_amount||0),0);
+ const rows=data||[];
+ budgetTotal=planner?rows.reduce((sum,b)=>sum+Number(b.planned_amount||0),0):0;
  renderFinanceSummary();
  const select=document.querySelector('#expense-form select');select.replaceChildren();
  rows.forEach(b=>{
@@ -166,6 +185,7 @@ async function loadBudgets(){
  });
  document.getElementById('expense-form').hidden=!tracker||!rows.length;
  if(!rows.length&&planner)el.textContent='Create your first event budget to start tracking expenses.';
+ else if(!rows.length&&tracker)el.textContent='No event budgets are available. Ask your administrator to create a budget or enable Event Budget Planner.';
  if(tracker)await loadExpenses();
 }
 async function loadExpenses(){const {data,error}=await db.from('budget_expenses').select('description,category,amount,expense_date,paid').eq('user_id',user.id).order('expense_date',{ascending:false}).limit(30);const el=document.getElementById('expense-list');el.innerHTML='';if(error){say(error.message,true);return;}const spent=(data||[]).reduce((sum,x)=>sum+Number(x.amount||0),0);renderFinanceSummary(spent);if(!data?.length){el.textContent='No expenses recorded yet.';return;}data.forEach(x=>{const d=document.createElement('div');d.className='data-row';d.textContent=x.expense_date+' · '+x.category+' — '+x.description+' · '+money(x.amount);el.append(d);});}
