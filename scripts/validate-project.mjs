@@ -25,7 +25,7 @@ for (const file of jsFiles) {
     new vm.Script(fs.readFileSync(file, 'utf8'), { filename: path.relative(root, file) });
     console.log('JS OK  ', path.relative(root, file));
   } catch (error) {
-    errors.push(\`JavaScript syntax error in \${path.relative(root, file)}: \${error.message}\`);
+    errors.push('JavaScript syntax error in ' + path.relative(root, file) + ': ' + error.message);
   }
 }
 
@@ -45,7 +45,7 @@ for (const file of htmlFiles) {
       ? path.join(root, pathname.replace(/^\/+/, ''))
       : path.resolve(path.dirname(file), pathname);
     if (!fs.existsSync(target)) {
-      errors.push(\`Missing local \${tag} \${attr} in \${path.relative(root, file)}: \${raw}\`);
+      errors.push('Missing local ' + tag + ' ' + attr + ' in ' + path.relative(root, file) + ': ' + raw);
     }
   }
 }
@@ -55,5 +55,5 @@ if (errors.length) {
   errors.forEach((error) => console.error(' - ' + error));
   process.exitCode = 1;
 } else {
-  console.log(\`\nValidation passed: \${jsFiles.length} JavaScript files and \${htmlFiles.length} HTML files checked.\`);
+  console.log('\nValidation passed: ' + jsFiles.length + ' JavaScript files and ' + htmlFiles.length + ' HTML files checked.');
 }
