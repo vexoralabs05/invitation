@@ -190,7 +190,7 @@ where schemaname = 'public'
 order by policyname;
 ```
 
-Expected: the migration 010 SELECT policy for expense-tracker-only access exists alongside the existing planner policies. This metadata check does not prove row isolation; the two-customer authenticated test is mandatory.
+Expected: the migration 010 SELECT policy for expense-tracker-only access exists alongside the existing planner policies. This is a **row-level** policy, not column-level security. The customer UI limits its query to `id,event_name`, but a direct API query may still read other columns on that same customer's budget row if the role has table-level SELECT privileges. If those columns contain data that expense-tracker-only users must not see, implement and test column-level grants or a narrowly scoped RPC/view before treating this as least-privilege column access. The two-customer authenticated test is mandatory.
 
 ## 7. Browser regression tests still required
 
