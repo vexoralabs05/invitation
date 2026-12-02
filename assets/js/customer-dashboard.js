@@ -4,7 +4,7 @@ const cfg=window.VEXORA_SUPABASE_CONFIG||{}, note=document.getElementById('notic
 if(!window.supabase||!cfg.url||!cfg.anonKey){note.hidden=false;note.textContent='Supabase connection is not configured.';return;}
 const db=window.supabase.createClient(cfg.url,cfg.anonKey);
 const say=(m,e=false)=>{note.hidden=false;note.textContent=m;note.classList.toggle('error',e);};
-let user=null, services=[], budgetTotal=0;
+let user=null, services=[], budgetTotal=0, invitationRows=[];
 const money=n=>new Intl.NumberFormat('en-LK',{style:'currency',currency:'LKR',maximumFractionDigits:2}).format(Number(n||0));
 const allowed=k=>services.some(s=>s.service_key===k&&s.status==='approved');
 async function start(){
@@ -39,7 +39,77 @@ function renderBudgetAccess(){
 }
 async function loadTemplateCatalog(){const root=document.getElementById('template-catalog');if(!root)return;const {data,error}=await db.from('templates').select('id,title,description,product_key,html_path,preview_image_url').eq('status','published').order('created_at',{ascending:false});root.innerHTML='';if(error){root.textContent=error.message;return}if(!data?.length){root.textContent='දැනට templates publish කර නැත.';return}data.forEach(t=>{const row=document.createElement('div');row.className='data-row';const info=document.createElement('div'),title=document.createElement('strong'),desc=document.createElement('p');title.textContent=t.title;desc.textContent=(t.description||'')+' · '+t.product_key;info.append(title,desc);row.append(info);const preview=document.createElement('a');preview.href=t.html_path;preview.target='_blank';preview.rel='noopener';preview.textContent='Preview';row.append(preview);const btn=document.createElement('button');btn.textContent='Request design';btn.onclick=async()=>{const {error}=await db.from('orders').insert({user_id:user.id,product_key:t.product_key,template_id:t.id,customer_note:'Template request: '+t.title,status:'pending',admin_note:''});if(error){say(error.message,true);return}say('Design request sent. VEXORA team will contact you.');loadOrders()};row.append(btn);root.append(row)})}
 async function loadOrders(){const {data,error}=await db.from('orders').select('id,status,product_key,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(8);const el=document.getElementById('orders');el.innerHTML='';if(error){el.textContent='No order information available yet.';return;}if(!data?.length){el.textContent='No orders yet.';return;}data.forEach(x=>{const d=document.createElement('div');d.className='data-row';d.textContent=x.product_key.replaceAll('-',' ')+' · '+x.status;el.append(d);});}
-async function loadInvitations(){const {data,error}=await db.from('invitations').select('id,title,status,event_date').eq('user_id',user.id).order('created_at',{ascending:false}).limit(8);const el=document.getElementById('invitations');el.innerHTML='';if(error){el.textContent='Invitation information unavailable.';return;}if(!data?.length){el.textContent='No invitations yet. Create your first draft.';return;}data.forEach(x=>{const d=document.createElement('div');d.className='data-row';const info=document.createElement('span');info.textContent=x.title+' · '+x.status;const link=document.createElement('a');link.href='builder.html?id='+encodeURIComponent(x.id);link.textContent='Edit';link.setAttribute('aria-label','Edit '+x.title);d.append(info,link);el.append(d);});}
+async function loadInvitations(){
+ const {data,error}=await db.from('invitations').select('id,title,status,event_date').eq('user_id',user.id).order('created_at',{ascending:false}).limit(100);
+ const el=document.getElementById('invitations');el.innerHTML='';
+ const guestSelect=document.getElementById('guest-invitation');
+ guestSelect.replaceChildren(new Option('Choose an invitation',''));
+ if(error){el.textContent='Invitation information unavailable.';return;}
+ invitationRows=data||[];
+ if(!invitationRows.length){el.textContent='No invitations yet. Create your first draft.';document.getElementById('guest-summary').textContent='Create an invitation before adding guests.';return;}
+ invitationRows.forEach(x=>{
+  const d=document.createElement('div');d.className='data-row';
+  const info=document.createElement('span');info.textContent=x.title+' · '+x.status;
+  const link=document.createElement('a');link.href='builder.html?id='+encodeURIComponent(x.id);link.textContent='Edit';link.setAttribute('aria-label','Edit '+x.title);
+  d.append(info,link);el.append(d);
+  guestSelect.add(new Option(x.title+' · '+x.status,x.id));
+ });
+ const published=invitationRows.find(x=>x.status==='published')||invitationRows[0];
+ if(published){guestSelect.value=published.id;await loadGuests();}
+}
+async function loadGuests(){
+ const invitationId=document.getElementById('guest-invitation').value;
+ const root=document.getElementById('guest-list'),summary=document.getElementById('guest-summary');
+ root.replaceChildren();
+ if(!invitationId){summary.textContent='Select an invitation to manage its guest list.';return;}
+ const {data,error}=await db.from('guests').select('id,full_name,email,phone,created_at,rsvps(response,party_size,responded_at)').eq('invitation_id',invitationId).order('created_at',{ascending:false});
+ if(error){summary.textContent='Could not load guests: '+error.message;return;}
+ const rows=data||[],responded=rows.filter(x=>x.rsvps?.length).length;
+ summary.textContent=rows.length+' guests · '+responded+' responses received · '+(rows.length-responded)+' awaiting response';
+ if(!rows.length){root.textContent='No guests added yet.';return;}
+ rows.forEach(x=>{
+  const row=document.createElement('div');row.className='data-row guest-row';
+  const details=document.createElement('div'),name=document.createElement('strong'),meta=document.createElement('small');
+  name.textContent=x.full_name;meta.textContent=[x.email,x.phone].filter(Boolean).join(' · ')||'No contact details';
+  details.append(name,meta);
+  const response=x.rsvps?.[0],status=document.createElement('span');status.className='guest-status '+(response?.response||'');
+  status.textContent=response?response.response.toUpperCase()+' · '+(response.party_size||1)+' guest(s)':'AWAITING RSVP';
+  const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.setAttribute('aria-label','Remove '+x.full_name);
+  remove.addEventListener('click',async()=>{
+   if(!window.confirm('Remove '+x.full_name+' from this guest list?'))return;
+   const {error}=await db.from('guests').delete().eq('id',x.id);
+   if(error){say('Could not remove guest: '+error.message,true);return;}
+   say('Guest removed.');await loadGuests();
+  });
+  row.append(details,status,remove);root.append(row);
+ });
+}
+document.getElementById('guest-invitation').addEventListener('change',loadGuests);
+document.getElementById('guest-form').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const invitationId=document.getElementById('guest-invitation').value;
+ if(!invitationId){say('Select an invitation first.',true);return;}
+ const f=new FormData(e.currentTarget);
+ const payload={invitation_id:invitationId,full_name:String(f.get('full_name')||'').trim(),email:String(f.get('email')||'').trim().toLowerCase()||null,phone:String(f.get('phone')||'').trim()||null};
+ const button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;
+ const {error}=await db.from('guests').insert(payload);
+ button.disabled=false;
+ if(error){say('Could not add guest: '+error.message,true);return;}
+ say('Guest added to the invitation.');e.currentTarget.reset();await loadGuests();
+});
+document.getElementById('export-guests').addEventListener('click',()=>{
+ const invitationId=document.getElementById('guest-invitation').value;
+ if(!invitationId){say('Select an invitation first.',true);return;}
+ db.from('guests').select('full_name,email,phone,rsvps(response,party_size,responded_at)').eq('invitation_id',invitationId).order('created_at',{ascending:true}).then(({data,error})=>{
+  if(error){say('Could not export guest list: '+error.message,true);return;}
+  const cols=['Guest name','Email','Phone','RSVP response','Party size','Responded at'];
+  const cell=value=>{const raw=String(value??'');const safe=/^\\s*[=+\\-@]/.test(raw)?"'"+raw:raw;return '"'+safe.replaceAll('"','""')+'"';};
+  const rows=(data||[]).map(x=>[x.full_name,x.email,x.phone,x.rsvps?.[0]?.response||'pending',x.rsvps?.[0]?.party_size||'',x.rsvps?.[0]?.responded_at||'']);
+  const csv=[cols,...rows].map(row=>row.map(cell).join(',')).join('\\r\\n');
+  const url=URL.createObjectURL(new Blob(['\\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download='vexora-guest-list.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ });
+});
 document.getElementById('service-request').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),key=f.get('service_key');const existing=services.find(s=>s.service_key===key);if(existing&&['pending','approved'].includes(existing.status)){say('This service is already '+existing.status+'.');return;}const {error}=await db.from('customer_services').upsert({user_id:user.id,service_key:key,status:'pending',customer_note:String(f.get('customer_note')||'')},{onConflict:'user_id,service_key'});if(error){say(error.message,true);return;}say('Service request sent. It will become active only after admin approval.');e.currentTarget.reset();await loadServices();});
 async function loadBudgets(){const {data,error}=await db.from('event_budgets').select('*').eq('user_id',user.id).order('created_at',{ascending:false});const el=document.getElementById('budget-list');el.innerHTML='';if(error){say(error.message,true);return;}budgetTotal=(data||[]).reduce((sum,b)=>sum+Number(b.planned_amount||0),0);renderFinanceSummary();const select=document.querySelector('#expense-form select');select.innerHTML='';(data||[]).forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=b.event_name;select.append(o);const d=document.createElement('div');d.className='data-row';d.textContent=b.event_name+' · Planned '+money(b.planned_amount);el.append(d);});document.getElementById('expense-form').hidden=!(data||[]).length;await loadExpenses();}
 async function loadExpenses(){const {data,error}=await db.from('budget_expenses').select('description,category,amount,expense_date,paid').eq('user_id',user.id).order('expense_date',{ascending:false}).limit(30);const el=document.getElementById('expense-list');el.innerHTML='';if(error){say(error.message,true);return;}const spent=(data||[]).reduce((sum,x)=>sum+Number(x.amount||0),0);renderFinanceSummary(spent);if(!data?.length){el.textContent='No expenses recorded yet.';return;}data.forEach(x=>{const d=document.createElement('div');d.className='data-row';d.textContent=x.expense_date+' · '+x.category+' — '+x.description+' · '+money(x.amount);el.append(d);});}
