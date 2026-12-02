@@ -105,7 +105,7 @@ The current abuse control limits updates per invitation/email over a one-hour wi
 - confirm retention and deletion rules for RSVP personal data;
 - test with real anonymous sessions and confirm no direct anonymous reads of guest/RSVP tables.
 
-## 8. Release security checklist
+## 9. Release security checklist
 
 - RLS is enabled on every client-exposed application table.
 - No service-role or secret key is present in Git or browser assets.
