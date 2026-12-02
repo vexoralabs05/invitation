@@ -1,64 +1,110 @@
-# VEXORA Invitations - Supabase setup
+# VEXORA Invitations — Supabase setup
 
-Supabase is the primary backend for authentication and PostgreSQL data. Cloudflare Workers remains the static website host.
+Supabase provides authentication, PostgreSQL, Row Level Security (RLS), RPC functions and the staff-provisioning Edge Function.
 
-## 1. Configure the Supabase browser client
-1. Create/open the Supabase project.
-2. Open **Project Settings -> API**.
-3. Copy the Project URL and the public anon/publishable key.
-4. Add those values to `assets/js/supabase-config.js`.
+## 1. Browser configuration
 
-Only the public anon/publishable key belongs in browser code. NEVER put a `service_role` or secret key in JavaScript, HTML, GitHub, or a browser environment.
+1. Open the intended Supabase project.
+2. Go to **Project Settings → API**.
+3. Copy the Project URL and public publishable/anon key.
+4. Set them in `assets/js/supabase-config.js`.
 
-## 2. Create the database (in order)
-1. Open **SQL Editor** in the Supabase dashboard.
-2. Run `supabase/schema.sql` first.
-3. Then run `supabase/migrations/202611300001_core_platform.sql`.
-4. Confirm these tables exist:
-   - `profiles`, `invitations`, `guests`, `rsvps`
-   - `products`, `customer_access`, `orders`, `templates`
-5. Confirm the four initial product records exist in `products`.
+Only the public key belongs in browser code. Never commit a service-role key, secret API key or database password.
 
-The migration is additive and keeps the original tables/data. Do not drop tables or disable Row Level Security.
+## 2. Apply the database schema
 
-## 3. Configure authentication
-In **Authentication -> URL Configuration**:
-- Site URL: `https://invitation.vexoralabs.com.lk`
-- Add the production login and password-reset callback URLs to the Redirect URLs allow-list.
+Use a dedicated staging Supabase project first. Review the current database state and backups before running SQL. Do not blindly rerun migrations or assume that a Git commit means the database has been migrated.
 
-In **Authentication -> Providers**, enable Email. Decide whether email confirmation is required before launch.
+For a new project, run:
 
-## 4. Assign the first admin securely
-1. Register the intended admin account through the website.
-2. Confirm its email if email confirmation is enabled.
-3. In Supabase SQL Editor (trusted project owner only), run the following after replacing the email:
+1. `supabase/schema.sql`
+2. `supabase/migrations/202611300001_core_platform.sql`
+3. `supabase/migrations/202612010001_customer_services_budget.sql`
+4. `supabase/migrations/202612020001_super_admin_hierarchy.sql`
+5. `supabase/migrations/202612020002_scoped_subadmin_security.sql`
+6. `supabase/migrations/202612020003_profile_security_and_permission_keys.sql`
+7. `supabase/migrations/202612020004_public_invitation_rsvp_rpc.sql`
+8. `supabase/migrations/202612020005_rsvp_abuse_controls.sql`
+9. `supabase/migrations/202612020006_close_legacy_subadmin_read_policies.sql`
 
-```sql
-update public.profiles
-set role = 'admin'
-where email = 'your-admin-email@example.com';
+If some migrations have already been applied, inspect the schema/migration history and apply only the missing changes in dependency order. The last migration is important: it removes older permissive SELECT policies that could otherwise let sub-admins read records outside their assigned customers.
+
+Confirm these tables exist: `profiles`, `invitations`, `guests`, `rsvps`, `products`, `customer_access`, `orders`, `templates`, `customer_services`, `event_budgets`, `budget_expenses`, `admin_permissions`, `admin_customer_assignments` and `rsvp_submission_log`.
+
+## 3. Authentication configuration
+
+In **Authentication → URL Configuration**:
+
+- Set the Site URL to the actual production domain.
+- Add the exact staging and production callback URLs for `/pages/login.html` and `/pages/reset-password.html`.
+- Enable the Email provider.
+- Decide whether email confirmation is mandatory and configure a working SMTP provider before public launch.
+
+Test registration, email confirmation, login, logout, password reset and password update.
+
+## 4. Establish the first super-admins
+
+1. Register the intended owner accounts through the public registration page.
+2. Confirm the email addresses if confirmation is enabled.
+3. As the trusted Supabase project owner, run the SQL in `supabase/setup/promote-two-super-admins.sql` after replacing its placeholder email addresses with the two verified owner emails.
+4. Verify both profiles have `role = 'super_admin'`.
+
+Never create a public admin-registration form. Never allow browser code to update `profiles.role`.
+
+## 5. Sub-admin provisioning and permissions
+
+Deploy the Edge Function:
+
+```bash
+supabase functions deploy create-sub-admin
 ```
 
-Never add an admin registration form or allow a browser client to update `profiles.role`. The customer profile policy prevents self-promotion. Admin role assignment is a trusted operator action only.
+Configure its required Supabase secrets using the Supabase dashboard/CLI secret management. Never put the service-role key in the website. The function must verify that the caller is a super-admin before inviting a staff member.
 
-## 5. Access and order workflow
-- Public visitors can read active products and published templates.
-- Customers can register, create their own order requests, and read their own orders.
-- An order being marked paid does NOT automatically grant product access.
-- Admins separately grant `customer_access.can_create` and `customer_access.rsvp_enabled` for each product.
-- Customers can create/update invitations only when the matching product permission is active and not expired.
-- RSVP access is independently checked; customers cannot turn it on by editing their invitation.
-- Admins manage products, orders, templates, access grants, and operational customer records.
+A newly invited `admin` is a sub-admin. They start with no permissions and no customer assignments. A super-admin must:
+- grant only the permissions required for the job;
+- assign the relevant customer accounts;
+- verify the resulting access using a separate sub-admin login.
 
-## 6. Template publishing
-Template metadata is stored in `public.templates`. The `html_path` field points to the standalone HTML file in the GitHub repository. Only published templates are visible publicly. Actual HTML upload/preview/publish controls will be connected in the admin module.
+Both permission and assignment are required for scoped customer access. The database RLS policies enforce this even if someone bypasses the UI.
 
-## 7. RSVP security
-Public RSVP submissions are intentionally NOT allowed directly from anonymous browser clients. Implement them through a Supabase Edge Function that validates a guest invitation token, validates response/guest count, applies rate limits, and writes using server-side credentials. Keep the service-role secret in Edge Function secrets only. Never expose guest phone/email lists publicly.
+Supported permissions:
+- `customers.view`
+- `service_requests.review`
+- `orders.manage`
+- `customer_access.manage`
+- `invitations.manage`
+- `guests.manage`
+- `rsvp.view`
+- `finance.view`
+- `finance.manage`
+- `activity.view` (reserved; no activity-log screen is currently implemented)
 
-## 8. Important security rules
-- RLS must remain enabled on every application table.
-- Never use the service-role key in frontend code.
-- Never trust a client-supplied user ID for ownership; derive identity from the authenticated session.
-- Payment/order status and product entitlement are separate concepts.
-- Do not grant public read access to profiles, guests, orders, access grants, or RSVP records.
+## 6. Customer access and invitation workflow
+
+- Customers can request services from their workspace.
+- A trusted admin reviews and approves/rejects requests.
+- Invitation builder access requires approved `invitation_builder` service or a valid product entitlement.
+- RSVP capability requires approved `rsvp` service or an entitlement with RSVP enabled.
+- Expired product entitlements must not be treated as active.
+- Order status and product entitlement are separate. Marking an order paid does not automatically grant access.
+
+## 7. Public invitations and RSVP
+
+Public invitation details are returned by `get_public_invitation(p_slug)`, which selects only the fields intended for public display. RSVP writes use `submit_public_rsvp(...)` and are validated in a SECURITY DEFINER function with an empty search path and explicit grants.
+
+The current abuse control limits updates per invitation/email over a one-hour window. It is not a replacement for bot protection or IP-based edge rate limiting. Before public launch:
+- configure Cloudflare Turnstile and verify tokens server-side (not just in browser JavaScript);
+- add edge-level IP/rate controls;
+- confirm retention and deletion rules for RSVP personal data;
+- test with real anonymous sessions and confirm no direct anonymous reads of guest/RSVP tables.
+
+## 8. Release security checklist
+
+- RLS is enabled on every client-exposed application table.
+- No service-role or secret key is present in Git or browser assets.
+- Customers cannot read or modify another customer's data.
+- Sub-admins cannot read another customer's records without an assignment and matching permission.
+- Only super-admins can provision sub-admins, grant permissions, assign customers and manage global templates/products.
+- Test customer, sub-admin and super-admin accounts separately.
+- Back up the database before production migrations.
