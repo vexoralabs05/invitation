@@ -82,7 +82,30 @@ The two nominated Super Admin accounts are `shenolperera5@gmail.com` and `thenul
 
 Keep exactly two super-admin accounts unless the business owners intentionally change this policy. Never promote an account using public registration fields.
 
-The existing `admin` role is the operational **sub-admin** role. Sub-admins can handle the operational admin console, customer list and service approvals. They cannot change profile roles or invite more staff. Only `super_admin` can invite sub-admins.
+The existing `admin` role is the operational **sub-admin** role. A sub-admin starts with no permissions and no customer assignments. A super-admin must explicitly grant permissions and assign customers in the Admin console. Sub-admins cannot change profile roles, grant permissions, assign customers, or invite more staff. Only `super_admin` can manage staff access.
+
+
+### Configure scoped staff access
+
+1. Sign in using a `super_admin` account and open the Admin console.
+2. Invite a sub-admin under **Sub-admin management**. The invited account must accept the Supabase invitation before it appears in the staff selector.
+3. Under **Sub-admin permissions**, select the sub-admin and grant only the required capabilities.
+4. Under **Customer assignments**, assign the customers that person is allowed to manage.
+5. Ask the sub-admin to sign out and sign in again, then test only the assigned workflows.
+
+Permission keys currently supported by the dashboard:
+
+- `customers.view` — view assigned customer profiles.
+- `service_requests.review` — review assigned service requests.
+- `orders.manage` — update assigned customer orders.
+- `customer_access.manage` — grant/revoke product access for assigned customers.
+- `invitations.manage` — manage assigned customers' invitations.
+- `guests.manage` — manage guest lists for assigned customers.
+- `rsvp.view` — view RSVP responses for assigned customers.
+- `finance.view` — view assigned customers' event budgets and expenses.
+- `finance.manage` — create/update assigned customers' event budgets and expenses.
+
+A permission without a customer assignment grants no customer-scoped access. An assignment without the relevant permission also grants no access. The database RLS policies remain the enforcement layer; hiding a dashboard control is not treated as security.
 
 ### Deploy the secure invite Edge Function
 
