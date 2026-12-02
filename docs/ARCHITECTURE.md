@@ -1,50 +1,53 @@
-# Architecture
+# VEXORA Invitations — application architecture
 
 ## Product boundary
 
-VEXORA LABS INVITATIONS is an independent product with its own repository, deployment and visual identity. It must not share runtime files or deployment configuration with the main VEXORA LABS website.
+VEXORA LABS INVITATIONS is a standalone product with its own repository, deployment and visual identity.
 
-## Phase 01: static frontend
+## Current architecture
 
-- HTML5 pages with semantic structure.
-- CSS custom properties for colour, typography and spacing.
-- Vanilla JavaScript for responsive navigation and progressive enhancement.
-- Static template previews; no user data is collected.
-- Cloudflare Pages hosting with a dedicated custom subdomain.
+- **Frontend:** static HTML, CSS and vanilla JavaScript.
+- **Identity:** Supabase Auth email/password.
+- **Database:** Supabase PostgreSQL.
+- **Authorization:** PostgreSQL Row Level Security, product/service entitlements, super-admin hierarchy, sub-admin permission grants and customer assignments.
+- **Public delivery:** restricted PostgreSQL RPC for published invitation details and RSVP submissions.
+- **Staff provisioning:** Supabase Edge Function `create-sub-admin`.
+- **Hosting target:** Cloudflare Pages.
 
-## Phase 02: application backend
+The frontend uses the Supabase public publishable/anon key only. All ownership and authorization decisions must be enforced in PostgreSQL RLS or trusted server-side functions, not by UI visibility.
 
-- Supabase Auth for customer identity.
-- PostgreSQL for profiles, invitations, events, guests and RSVP records.
-- Supabase Storage for invitation media, with upload validation and quotas.
-- Row Level Security on every customer-owned table.
-- Cloudflare Pages Functions or Workers for privileged operations, webhook handling and token validation.
+## Implemented domain model
 
-## Planned domain model
+- `profiles`: customer, sub-admin and super-admin identity/role.
+- `invitations`: owner, slug, template, event metadata, publication and RSVP flags.
+- `guests`: invitation-owned guest records.
+- `rsvps`: guest attendance responses.
+- `products` and `customer_access`: product catalogue and time-limited entitlements.
+- `orders`: customer design/service requests and operational order state.
+- `templates`: registered static template metadata and publication state.
+- `customer_services`: service requests and approvals.
+- `event_budgets` and `budget_expenses`: customer finance tools.
+- `admin_permissions` and `admin_customer_assignments`: scoped staff access.
+- `rsvp_submission_log`: private RSVP rate-limit records.
 
-- profiles: customer profile and role.
-- invitations: owner, slug, template, publication state and event metadata.
-- invitation_sections: editable page content and ordering.
-- events: one or more event sessions attached to an invitation.
-- guests: host-owned guest records.
-- guest_tokens: random, revocable, expiring guest access tokens.
-- rsvps: attendance status, attendee count and guest message.
-- media_assets: owner, invitation, object path and metadata.
-- plans / subscriptions / payments: later billing implementation.
+## Authorization model
 
-## Security requirements
+1. Customers can access only their own records.
+2. Super-admins have global operational access and manage staff/global configuration.
+3. Sub-admins have no access by default. Each must have both a permission grant and an assignment to a customer.
+4. RLS is the final enforcement layer. Client-side hidden controls are usability only.
+5. Public visitors can read only the explicit invitation fields returned by the public RPC.
+6. Anonymous RSVP submissions are accepted only through the validated RSVP RPC; guest and RSVP tables remain private.
 
-1. Enable RLS on all tables exposed to the client.
-2. A customer can only read or modify records they own.
-3. Never expose the Supabase service-role key in browser code.
-4. Store only hashed guest tokens where practical; generate high-entropy tokens and support revocation.
-5. Validate all uploads by MIME type, size and actual file content where possible.
-6. Rate-limit public RSVP submissions and validate token-to-guest association server-side.
-7. Keep audit records for sensitive account and invitation changes.
-8. Use a tested backup/export process before production customer onboarding.
+## Current limitations / release work
+
+- Payment gateway checkout, webhook verification and automatic entitlement fulfilment are not implemented.
+- Invitation image upload/storage and quota enforcement are not yet implemented; current builder stores an optional photo URL.
+- RSVP email delivery/invitation sending is not implemented.
+- Turnstile token verification and IP-based edge rate limiting remain pre-launch work.
+- Audit/activity log storage and UI are not implemented; `activity.view` is reserved.
+- Automated browser end-to-end tests and live staging acceptance tests remain required.
 
 ## Deployment
 
-Dedicated GitHub repository -> Cloudflare Pages Git integration -> custom subdomain `invitation.vexoralabs.com.lk`.
-
-For a subdomain, add the domain through the Cloudflare Pages dashboard first, then configure the exact CNAME target Cloudflare provides at the DNS host. Avoid changing apex-domain nameservers solely for this subdomain deployment.
+GitHub development branch → reviewed pull request → approved release branch → Cloudflare Pages. Keep staging and production Supabase projects separate. Use the Pages configuration documented in `docs/CLOUDFLARE-PAGES-SETUP.md`.
