@@ -1,0 +1,48 @@
+/* VEXORA dashboard system: shared premium workspace UI */
+:root{--dash-bg:#f4f1eb;--dash-surface:#fffefa;--dash-ink:#27251f;--dash-muted:#777166;--dash-line:#e8e1d6;--dash-accent:#ad8b5c;--dash-green:#477653;--dash-red:#a4473c;--dash-shadow:0 12px 36px rgba(43,35,24,.055)}
+body:has(.workspace),body:has(.admin){background:var(--dash-bg);color:var(--dash-ink)}
+.workspace,.admin{width:min(1440px,calc(100% - 48px));margin:34px auto 72px}
+.workspace-head,.admin .top{padding:26px 30px;background:linear-gradient(120deg,#292720,#464034);color:#fff;border-radius:14px;box-shadow:var(--dash-shadow)}
+.workspace-head .eyebrow,.admin .top .eyebrow{color:#d8bd94}
+.workspace-head h1,.admin .top h1{color:#fff;letter-spacing:-.7px}
+.workspace-head .muted,.admin .top p:not(.eyebrow){color:#d4cbbd}
+.workspace-head .btn,.admin .top button{border:1px solid #ffffff40;background:#ffffff12;color:#fff;border-radius:7px;padding:10px 16px}
+.workspace-grid{gap:18px;margin-top:20px}
+.work-card,.admin .card,.admin .metric{background:var(--dash-surface);border:1px solid var(--dash-line);border-radius:12px;box-shadow:var(--dash-shadow);padding:22px;overflow:hidden}
+.work-card h2,.admin .card h2{font-size:23px;letter-spacing:-.25px}
+.work-card .eyebrow,.admin .card .eyebrow{color:var(--dash-accent)}
+.work-card p,.admin .card p{line-height:1.7}
+.work-card button,.admin .card button,.admin .top button{border-radius:6px;transition:transform .16s ease,background .16s ease,opacity .16s ease}
+.work-card button:hover,.admin .card button:hover{transform:translateY(-1px);background:#4b4438}
+.work-card button:disabled,.admin button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.work-card input,.work-card select,.work-card textarea,.admin .card input,.admin .card select,.admin .card textarea{border:1px solid #ddd5c8;border-radius:6px;background:#fff;padding:11px 12px;min-height:42px;outline:none;transition:border-color .16s,box-shadow .16s}
+.work-card input:focus,.work-card select:focus,.work-card textarea:focus,.admin .card input:focus,.admin .card select:focus,.admin .card textarea:focus{border-color:var(--dash-accent);box-shadow:0 0 0 3px rgba(173,139,92,.14)}
+.work-card button:focus-visible,.admin button:focus-visible,.admin a:focus-visible{outline:3px solid rgba(173,139,92,.4);outline-offset:2px}
+.status,.notice{border:1px solid #e8dfd0;border-radius:8px;background:#f7f2e9;color:#635844}
+.status.error,.notice.error{border-color:#f0d0ca;background:#fff1ee;color:var(--dash-red)}
+.service-row,.data-row{border:1px solid #eee8df;border-radius:8px;background:#fff;padding:12px 14px}
+.service-row strong,.data-row strong{font-weight:650}
+.pill,.guest-status{border-radius:99px;font-weight:700;letter-spacing:.04em}
+.pill.approved,.guest-status.attending{background:#e8f2e9;color:var(--dash-green)}
+.pill.pending,.guest-status.maybe{background:#fff3db;color:#805b12}
+.pill.rejected,.guest-status.declined{background:#fff0ed;color:var(--dash-red)}
+.admin .nav{position:sticky;top:0;z-index:30;margin:14px 0;padding:10px;background:rgba(244,241,235,.94);backdrop-filter:blur(12px);border:1px solid var(--dash-line);border-radius:10px}
+.admin .nav a{border:1px solid transparent;border-radius:7px;padding:9px 13px;font-size:12px;font-weight:650;transition:background .16s,color .16s}
+.admin .nav a:hover,.admin .nav a:focus{background:#292720;color:#fff}
+.admin .metrics{gap:14px;margin:16px 0 20px}
+.admin .metric{position:relative;min-height:112px;padding:18px 20px}
+.admin .metric small{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dash-muted)}
+.admin .metric strong{display:block;margin-top:8px;font:600 32px/1.1 var(--serif);color:var(--dash-ink)}
+.admin .grid{gap:16px}
+.admin .card table{border-collapse:separate;border-spacing:0;width:100%;min-width:580px;font-size:12px}
+.admin .card th{position:sticky;top:0;background:#f5f1e9;color:#655d50;font-size:10px;text-transform:uppercase;letter-spacing:.07em}
+.admin .card td,.admin .card th{padding:12px 13px;border-bottom:1px solid #eee8df}
+.admin .card tr:last-child td{border-bottom:0}
+.admin .card td button{font-size:11px;padding:7px 10px;margin:2px}
+.admin .card form{gap:12px}
+.admin .permission-grid label{border-radius:7px;background:#faf8f4}
+.workspace a:not(.btn){color:#7b603e;text-decoration:underline;text-underline-offset:3px}
+.workspace a.btn{text-decoration:none}
+@media(max-width:760px){.workspace,.admin{width:calc(100% - 24px);margin:18px auto 48px}.workspace-head,.admin .top{padding:20px;border-radius:10px}.workspace-grid{gap:12px}.work-card,.admin .card{padding:17px}.admin .nav{top:0;margin:10px 0;gap:5px}.admin .nav a{font-size:11px;padding:8px 10px}.admin .metrics{gap:9px}.admin .metric{padding:14px;min-height:94px}.admin .metric strong{font-size:26px}}
+@media(max-width:420px){.workspace,.admin{width:calc(100% - 18px)}.workspace-head,.admin .top{padding:16px}.admin .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.admin .metric small{font-size:9px}.admin .metric strong{font-size:23px}.admin .nav{margin-left:-2px;margin-right:-2px}}
+@media(prefers-reduced-motion:reduce){.work-card button,.admin .card button,.admin .nav a{transition:none}}
