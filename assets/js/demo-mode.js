@@ -11,9 +11,9 @@
     const customer = {id:'demo-customer',full_name:'Alex Morgan',email:'customer@vexora.demo',role:'customer',created_at:stamp(-32)};
     const invitation = {id:'demo-invitation-1',user_id:customer.id,title:'Alex & Jamie Wedding',slug:'alex-jamie-wedding',status:'published',event_date:stamp(45),event_type:'Wedding',template_key:'floral',host_names:'Alex & Jamie',venue_name:'The Garden Hall',venue_address:'Colombo, Sri Lanka',message:'Together with our families, we invite you to celebrate our special day.',product_key:'wedding-invitations',rsvp_enabled:true,public_enabled:true,content:{},created_at:stamp(-8)};
     const guests = [
-      {id:'demo-guest-1',invitation_id:invitation.id,full_name:'Taylor Smith',email:'taylor@example.com',phone:'+94 77 123 4567',invite_code:'demo-token-1',created_at:stamp(-5)},
-      {id:'demo-guest-2',invitation_id:invitation.id,full_name:'Jordan Lee',email:'jordan@example.com',phone:'+94 71 234 5678',invite_code:'demo-token-2',created_at:stamp(-4)},
-      {id:'demo-guest-3',invitation_id:invitation.id,full_name:'Casey Perera',email:'casey@example.com',phone:'',invite_code:'demo-token-3',created_at:stamp(-3)}
+      {id:'demo-guest-1',invitation_id:invitation.id,full_name:'Taylor Smith',email:'taylor@example.com',phone:'+94 77 123 4567',invite_code:'a1b2c3d4e5f60718293a4b5c',created_at:stamp(-5)},
+      {id:'demo-guest-2',invitation_id:invitation.id,full_name:'Jordan Lee',email:'jordan@example.com',phone:'+94 71 234 5678',invite_code:'b2c3d4e5f60718293a4b5c6d',created_at:stamp(-4)},
+      {id:'demo-guest-3',invitation_id:invitation.id,full_name:'Casey Perera',email:'casey@example.com',phone:'',invite_code:'c3d4e5f60718293a4b5c6d7e',created_at:stamp(-3)}
     ];
     return {
       profiles:[customer,{id:'demo-admin',full_name:'VEXORA Super Admin',email:'admin@vexora.demo',role:'super_admin',created_at:stamp(-180)},{id:'demo-staff',full_name:'Operations Staff',email:'staff@vexora.demo',role:'admin',created_at:stamp(-20)}],
@@ -95,6 +95,20 @@
       onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})
     },
     from:table=>new Query(table),
+    rpc:async(name,args={})=>{
+      if(name==='get_public_invitation'){const item=store.invitations.find(x=>x.slug===args.p_slug&&x.status==='published'&&x.public_enabled);return ok(item?clone(item):null);}
+      if(name==='get_public_rsvp_guest'){const item=store.invitations.find(x=>x.slug===args.p_slug);const guest=item&&store.guests.find(x=>x.invitation_id===item.id&&x.invite_code===args.p_invite_code);return ok(guest?{full_name:guest.full_name,email:guest.email}:null);}
+      if(name==='submit_public_rsvp'){
+        const item=store.invitations.find(x=>x.slug===args.p_slug&&x.status==='published');
+        const guest=item&&store.guests.find(x=>x.invitation_id===item.id&&x.invite_code===args.p_invite_code);
+        if(!guest)return ok({success:false,message:'This demo RSVP link is invalid.'});
+        const existing=store.rsvps.find(x=>x.guest_id===guest.id);
+        const response={guest_id:guest.id,response:args.p_response,party_size:Number(args.p_party_size||1),responded_at:now(),message:args.p_message||''};
+        if(existing)Object.assign(existing,response);else store.rsvps.push({id:uid(),...response});
+        persist();return ok({success:true,message:'Your demo RSVP has been saved. Thank you!'});
+      }
+      return fail('This demo action is not available.');
+    },
     functions:{invoke:async()=>fail('Sub-admin email invitations are a UI demo only.')},
     storage:{from:()=>({upload:async()=>fail('File uploads are disabled in demo mode.'),getPublicUrl:()=>({data:{publicUrl:''}}),remove:async()=>ok({})})}
   };
