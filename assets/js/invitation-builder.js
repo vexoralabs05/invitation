@@ -40,12 +40,44 @@ async function save(e){
   const payload={user_id:user.id,title,slug,event_type:value('event_type'),template_key:value('template_key'),event_date:value('event_date')?new Date(value('event_date')).toISOString():null,venue_name:value('venue_name')||null,venue_address:value('venue_address')||null,host_names:value('host_names')||null,message:value('message')||null,product_key:value('product_key'),content:{photo_url:value('photo_url')||null},rsvp_enabled:$('rsvp-enabled').checked};
   if(invitationId){delete payload.user_id;const {error}=await db.from('invitations').update(payload).eq('id',invitationId).eq('user_id',user.id);if(error)throw error;}
   else{payload.status='draft';payload.public_enabled=false;const {data,error}=await db.from('invitations').insert(payload).select('id').single();if(error)throw error;invitationId=data.id;history.replaceState({},'',location.pathname+'?id='+encodeURIComponent(invitationId));}
-  $('slug').value=slug;say('Draft saved securely to your VEXORA workspace.');
- }catch(error){say(error.message||'Could not save invitation.',true);}
- finally{saving=false;button.disabled=false;button.textContent='SAVE DRAFT';}
+  $('slug').value=slug;
+  say('Draft saved securely to your VEXORA workspace.');
+  return true;
+ }catch(error){
+  say(error.message||'Could not save invitation.',true);
+  return false;
+ }finally{
+  saving=false;
+  button.disabled=false;
+  button.textContent='SAVE DRAFT';
+ }
 }
 form.addEventListener('submit',save);
-$('publish-button').addEventListener('click',async()=>{if(!invitationId){await save();if(!invitationId)return;}const {error}=await db.from('invitations').update({status:'published',public_enabled:true,rsvp_enabled:$('rsvp-enabled').checked}).eq('id',invitationId).eq('user_id',user.id);if(error){say('Publish failed: '+error.message,true);return;}say('Invitation published. Public link: '+location.origin+'/pages/invitation.html?slug='+encodeURIComponent(value('slug')));});
+$('publish-button').addEventListener('click',async()=>{
+ const publishButton=$('publish-button');
+ if(saving||publishButton.disabled)return;
+ publishButton.disabled=true;
+ const originalText=publishButton.textContent;
+ publishButton.textContent='PUBLISHING…';
+ try{
+  // Publishing always persists the latest form values first. A failed save
+  // must stop here, including when editing an existing invitation.
+  const saved=await save();
+  if(!saved||!invitationId)return;
+  const {data,error}=await db.from('invitations')
+   .update({status:'published',public_enabled:true,rsvp_enabled:$('rsvp-enabled').checked})
+   .eq('id',invitationId).eq('user_id',user.id)
+   .select('id').single();
+  if(error)throw error;
+  if(!data?.id)throw new Error('The invitation could not be verified after publishing.');
+  say('Invitation published. Public link: '+location.origin+'/pages/invitation.html?slug='+encodeURIComponent(value('slug')));
+ }catch(error){
+  say('Publish failed: '+(error.message||'Please try again.'),true);
+ }finally{
+  publishButton.disabled=false;
+  publishButton.textContent=originalText;
+ }
+});
 $('preview-template').addEventListener('click',()=>{preview();say('Live preview updated.');});
 load().catch(e=>say(e.message,true));
 })();
