@@ -7,7 +7,7 @@ let user=null,invitationId=new URLSearchParams(location.search).get('id'),saving
 const say=(m,error=false)=>{status.textContent=m;status.classList.toggle('error',error);};
 const value=name=>String(new FormData(form).get(name)||'').trim();
 const slugify=s=>s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70);
-const fields=['title','event_type','template_key','host_names','event_date','venue_name','venue_address','message','photo_url','product_key','slug'];
+const fields=['title','event_type','template_key','host_names','event_date','venue_name','venue_address','message','product_key','slug'];
 function preview(){
  const names=value('host_names')||'Your names & your story',parts=names.split(/\s*&\s*/);
  $('pv-names').textContent='';
