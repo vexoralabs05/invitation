@@ -60,7 +60,7 @@ Deploy the Edge Function:
 supabase functions deploy create-sub-admin
 ```
 
-Configure its required Supabase secrets using the Supabase dashboard/CLI secret management. Never put the service-role key in the website. The function must verify that the caller is a super-admin before inviting a staff member.
+Configure its required Supabase secrets using the Supabase dashboard/CLI secret management: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `APP_BASE_URL` and `ALLOWED_ORIGINS` (comma-separated exact origins, including the staging origin only when needed). Set `APP_BASE_URL` to the matching environment's base URL. Never put the service-role key in the website. The function must verify that the caller is a super-admin before inviting a staff member.
 
 A newly invited `admin` is a sub-admin. They start with no permissions and no customer assignments. A super-admin must:
 - grant only the permissions required for the job;
