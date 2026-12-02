@@ -22,6 +22,7 @@ Review and apply the migrations in order in a staging project first:
 6. `202612020004_public_invitation_rsvp_rpc.sql`
 7. `202612020005_rsvp_abuse_controls.sql`
 8. `202612020006_close_legacy_subadmin_read_policies.sql`
+9. `202612020007_limit_service_review_policy.sql`
 
 Do not blindly rerun historical migrations or recreate tables. Check the actual database state first. Back up production before applying schema changes.
 
