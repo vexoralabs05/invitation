@@ -4,9 +4,10 @@ This repository is a static frontend backed by Supabase. A GitHub commit is not 
 
 ## 1. Branch and deployment
 
-- Develop on `feature/full-platform-build`.
-- Review the draft pull request into `security-platform-phase1`.
-- Confirm the Cloudflare Pages/Workers production branch in the Cloudflare dashboard.
+- Develop on `feature/full-platform-build` while Phase 01 is active.
+- PR #3 is closed, unmerged and its recorded head is behind the current feature branch. Do not use it as proof that the current branch has been reviewed.
+- Create or refresh a review PR only after the Phase 01 findings and branch strategy have been reconciled.
+- Confirm the Cloudflare Pages production branch in the Cloudflare dashboard.
 - Do not merge until the branch and deployment target are confirmed.
 - Keep production and staging Supabase projects separate.
 
@@ -25,6 +26,7 @@ Review and apply the migrations in order in a staging project first:
 9. `202612020007_limit_service_review_policy.sql`
 10. `202612020008_invitation_media_storage.sql`
 11. `202612020009_secure_guest_rsvp_tokens.sql`
+12. `202612020010_least_privilege_service_reviews_and_expense_budget_read.sql`
 
 Do not blindly rerun historical migrations or recreate tables. Check the actual database state first. Back up production before applying schema changes.
 
