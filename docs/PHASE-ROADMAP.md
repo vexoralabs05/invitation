@@ -28,6 +28,7 @@ This roadmap reflects the implementation on `feature/full-platform-build`. A che
 - [x] Custom public slugs
 - [x] Event details and optional cover-photo URL
 - [x] Public invitation RPC returns an allow-listed set of fields
+- [x] Upload invitation cover images to customer-scoped Supabase Storage
 - [ ] Add gallery/media uploads and venue map integration
 - [ ] Improve public renderer to fully apply each selected template
 - [ ] Add share-card metadata and social preview QA
