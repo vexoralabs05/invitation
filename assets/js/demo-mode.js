@@ -1,8 +1,8 @@
 (() => {
   'use strict';
   const params = new URLSearchParams(location.search);
-  if (params.get('demo') === '1') localStorage.setItem('vexora_demo_mode', '1');
-  if (localStorage.getItem('vexora_demo_mode') !== '1') return;
+  if (params.get('demo') === '1') sessionStorage.setItem('vexora_demo_mode', '1');
+  if (sessionStorage.getItem('vexora_demo_mode') !== '1') return;
   const KEY = 'vexora_demo_workspace_v1';
   const uid = () => 'demo-' + Math.random().toString(36).slice(2, 11);
   const now = () => new Date().toISOString();
@@ -90,7 +90,7 @@
       getSession:async()=>ok({session:session()}),
       signInWithPassword:async({email,password})=>{const a=accounts[String(email||'').toLowerCase()];if(!a||a.password!==password)return fail('Invalid login credentials');activeUser={id:a.id,email:a.email};localStorage.setItem('vexora_demo_user',a.id);return ok({user:session().user,session:session()});},
       signUp:async({email,options})=>{const id=uid(),profile={id,email,full_name:options?.data?.full_name||'New Customer',role:'customer',created_at:now()};store.profiles.push(profile);persist();activeUser={id,email};return ok({user:session().user,session:session()});},
-      signOut:async()=>{activeUser=null;localStorage.removeItem('vexora_demo_user');return ok({});},
+      signOut:async()=>{activeUser=null;localStorage.removeItem('vexora_demo_user');sessionStorage.removeItem('vexora_demo_mode');return ok({});},
       resetPasswordForEmail:async()=>ok({}),updateUser:async()=>ok({user:session()?.user}),
       onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})
     },
@@ -117,6 +117,6 @@
   window.supabase=window.supabase||{};
   window.supabase.createClient=()=>demoClient;
   window.VEXORA_DEMO_MODE=true;
-  window.VEXORA_DEMO_RESET=()=>{localStorage.removeItem(KEY);localStorage.removeItem('vexora_demo_user');location.reload();};
+  window.VEXORA_DEMO_RESET=()=>{localStorage.removeItem(KEY);localStorage.removeItem('vexora_demo_user');sessionStorage.removeItem('vexora_demo_mode');location.reload();};
   console.info('[VEXORA] Demo mode active. Browser-only sample data is enabled.');
 })();
