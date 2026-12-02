@@ -21,6 +21,7 @@ Review and apply the migrations in order in a staging project first:
 5. `202612020003_profile_security_and_permission_keys.sql`
 6. `202612020004_public_invitation_rsvp_rpc.sql`
 7. `202612020005_rsvp_abuse_controls.sql`
+8. `202612020006_close_legacy_subadmin_read_policies.sql`
 
 Do not blindly rerun historical migrations or recreate tables. Check the actual database state first. Back up production before applying schema changes.
 
@@ -61,6 +62,7 @@ Use separate accounts for customer, sub-admin and super-admin. Do not test only 
 ### Admin and analytics
 - Confirm super-admin can manage staff, permissions and assignments.
 - Confirm sub-admin sees only assigned customers and permitted actions.
+- Explicitly test that sub-admins cannot read unassigned orders, service requests, customer access, guests or RSVP records through direct Supabase queries.
 - Confirm RSVP totals and CSV export match database records.
 - Confirm finance data is visible only to authorised roles.
 
