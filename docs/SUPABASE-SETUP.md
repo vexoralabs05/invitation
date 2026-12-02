@@ -28,6 +28,7 @@ For a new project, run:
 9. `supabase/migrations/202612020006_close_legacy_subadmin_read_policies.sql`
 10. `supabase/migrations/202612020007_limit_service_review_policy.sql`
 11. `supabase/migrations/202612020008_invitation_media_storage.sql`
+12. `supabase/migrations/202612020009_secure_guest_rsvp_tokens.sql`
 
 If some migrations have already been applied, inspect the schema/migration history and apply only the missing changes in dependency order. The last migration is important: it removes older permissive SELECT policies that could otherwise let sub-admins read records outside their assigned customers.
 
@@ -99,7 +100,7 @@ The `202612020008_invitation_media_storage.sql` migration creates the public `in
 
 Public invitation details are returned by `get_public_invitation(p_slug)`, which selects only the fields intended for public display. RSVP writes use `submit_public_rsvp(...)` and are validated in a SECURITY DEFINER function with an empty search path and explicit grants.
 
-The current abuse control limits updates per invitation/email over a one-hour window. It is not a replacement for bot protection or IP-based edge rate limiting. Before public launch:
+Public RSVP now requires the guest-specific random `invite_code`. The customer shares each guest's personal link from the Guest Management area. An email address alone cannot be used to change another guest's RSVP. Guests must have an email address to receive a usable personal RSVP link. The current abuse control limits updates per invitation/guest over a one-hour window. It is not a replacement for bot protection or IP-based edge rate limiting. Before public launch:
 - configure Cloudflare Turnstile and verify tokens server-side (not just in browser JavaScript);
 - add edge-level IP/rate controls;
 - confirm retention and deletion rules for RSVP personal data;
