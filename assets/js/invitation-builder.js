@@ -38,7 +38,7 @@ async function save(e){
  try{
   const title=value('title'),slug=value('slug')||slugify(title);if(!slug)throw new Error('Please enter a valid invitation title or link slug.');
   const payload={user_id:user.id,title,slug,event_type:value('event_type'),template_key:value('template_key'),event_date:value('event_date')?new Date(value('event_date')).toISOString():null,venue_name:value('venue_name')||null,venue_address:value('venue_address')||null,host_names:value('host_names')||null,message:value('message')||null,product_key:value('product_key'),content:{photo_url:value('photo_url')||null},rsvp_enabled:$('rsvp-enabled').checked};
-  if(invitationId){delete payload.user_id;const {error}=await db.from('invitations').update(payload).eq('id',invitationId).eq('user_id',user.id);if(error)throw error;}
+  if(invitationId){delete payload.user_id;const {data,error}=await db.from('invitations').update(payload).eq('id',invitationId).eq('user_id',user.id).select('id').single();if(error)throw error;if(!data?.id)throw new Error('The invitation could not be verified after saving.');}
   else{payload.status='draft';payload.public_enabled=false;const {data,error}=await db.from('invitations').insert(payload).select('id').single();if(error)throw error;invitationId=data.id;history.replaceState({},'',location.pathname+'?id='+encodeURIComponent(invitationId));}
   $('slug').value=slug;
   say('Draft saved securely to your VEXORA workspace.');
