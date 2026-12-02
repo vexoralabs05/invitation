@@ -170,7 +170,7 @@ Use separate browser sessions or isolated test accounts. Create disposable stagi
 
 For column privilege checks, verify both the UI behavior and the underlying API result. A hidden or disabled button is not an authorization control.
 
-## 6. Suggested SQL spot-checks after applying migration 010
+## 6. Suggested SQL spot-checks after applying migrations 010 and 011
 
 ### Verify authenticated cannot update the whole service table
 
@@ -190,7 +190,7 @@ select
     as can_update_customer_note;
 ```
 
-Expected: table-level UPDATE is false; intended review columns are true; identity/customer-owned columns are false. If the schema uses different column names, stop and reconcile the migration with the actual schema rather than editing the query to conceal a mismatch.
+Expected: table-level UPDATE is false; `status`, `admin_note`, `reviewed_at`, and `reviewed_by` are true; `id`, `user_id`, `service_key`, `customer_note`, and `requested_at` are false. If the schema uses different column names, stop and reconcile the migration with the actual schema rather than editing the query to conceal a mismatch.
 
 ### Verify the budget read policy exists
 
@@ -226,7 +226,7 @@ Record test environment, test account role (not credentials), browser/version, t
 Phase 01 is complete only when all of these are true:
 
 - [ ] Staging migration history 001–010 reconciled with Git.
-- [ ] Migration 010 applied successfully in staging, or a documented reason explains why it is already present/not applicable.
+- [ ] Migrations 010 and 011 applied successfully in staging, or a documented reason explains why each is already present/not applicable.
 - [ ] Table grants, column grants, RLS policies and RPC grants inspected on the actual database.
 - [ ] Two-customer tenant isolation tests pass.
 - [ ] Assigned/unassigned sub-admin permission tests pass.
