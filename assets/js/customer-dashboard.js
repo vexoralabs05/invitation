@@ -103,10 +103,10 @@ document.getElementById('export-guests').addEventListener('click',()=>{
  db.from('guests').select('full_name,email,phone,rsvps(response,party_size,responded_at)').eq('invitation_id',invitationId).order('created_at',{ascending:true}).then(({data,error})=>{
   if(error){say('Could not export guest list: '+error.message,true);return;}
   const cols=['Guest name','Email','Phone','RSVP response','Party size','Responded at'];
-  const cell=value=>{const raw=String(value??'');const safe=/^\\s*[=+\\-@]/.test(raw)?"'"+raw:raw;return '"'+safe.replaceAll('"','""')+'"';};
+  const cell=value=>{const raw=String(value??'');const safe=/^\s*[=+\-@]/.test(raw)?"'"+raw:raw;return '"'+safe.replaceAll('"','""')+'"';};
   const rows=(data||[]).map(x=>[x.full_name,x.email,x.phone,x.rsvps?.[0]?.response||'pending',x.rsvps?.[0]?.party_size||'',x.rsvps?.[0]?.responded_at||'']);
-  const csv=[cols,...rows].map(row=>row.map(cell).join(',')).join('\\r\\n');
-  const url=URL.createObjectURL(new Blob(['\\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+  const csv=[cols,...rows].map(row=>row.map(cell).join(',')).join('\r\n');
+  const url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
   const a=document.createElement('a');a.href=url;a.download='vexora-guest-list.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  });
 });
