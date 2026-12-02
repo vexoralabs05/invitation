@@ -20,6 +20,7 @@ This roadmap reflects the implementation on `feature/full-platform-build`. A che
 - [ ] Apply all migrations to staging and run role-isolation tests
 - [ ] Configure production SMTP, Auth URLs and recovery email delivery
 - [x] Public invitation media bucket with owner-restricted uploads and 5 MB image limit
+- [x] Least-privilege service-review column grants and expense-tracker budget lookup policy (migration 010; staging verification pending)
 
 ## Phase 03 — Invitation builder and public delivery
 - [x] Three initial design styles and live preview
@@ -37,7 +38,7 @@ This roadmap reflects the implementation on `feature/full-platform-build`. A che
 - [x] Customer guest list: add, edit and remove guests
 - [x] Guest list CSV export with spreadsheet formula-injection mitigation
 - [x] Public RSVP form and server-side input validation
-- [x] RSVP updates by invitation/email and per-email throttling
+- [x] Guest-token RSVP updates and per-guest throttling (migration 009)
 - [x] Admin RSVP analytics and CSV export
 - [ ] Guest editing, bulk CSV import and duplicate handling UX
 - [x] Secure individual guest RSVP links using random guest tokens
