@@ -54,6 +54,7 @@
     constructor(table){this.table=table;this.action='select';this.payload=null;this.filters=[];this.sort=null;this.max=null;this.returning=false;this.conflict=null;this.columns='*';}
     select(columns='*'){this.columns=columns;this.returning=true;return this;}
     eq(key,value){this.filters.push(row=>row[key]===value);return this;}
+    in(key,values){this.filters.push(row=>(values||[]).includes(row[key]));return this;}
     order(key,opts={}){this.sort={key,ascending:opts.ascending!==false};return this;}
     limit(n){this.max=Number(n);return this;}
     insert(value){this.action='insert';this.payload=value;return this;}
@@ -99,7 +100,8 @@
   };
   const savedId=localStorage.getItem('vexora_demo_user');if(savedId){const p=profileFor(savedId);if(p)activeUser={id:p.id,email:p.email};}
   persist();
-  if(window.supabase)window.supabase.createClient=()=>demoClient;
+  window.supabase=window.supabase||{};
+  window.supabase.createClient=()=>demoClient;
   window.VEXORA_DEMO_MODE=true;
   window.VEXORA_DEMO_RESET=()=>{localStorage.removeItem(KEY);localStorage.removeItem('vexora_demo_user');location.reload();};
   console.info('[VEXORA] Demo mode active. Browser-only sample data is enabled.');
