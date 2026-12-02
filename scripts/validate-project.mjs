@@ -25,35 +25,35 @@ for (const file of jsFiles) {
     new vm.Script(fs.readFileSync(file, 'utf8'), { filename: path.relative(root, file) });
     console.log('JS OK  ', path.relative(root, file));
   } catch (error) {
-    errors.push(`JavaScript syntax error in ${path.relative(root, file)}: ${error.message}`);
+    errors.push(\`JavaScript syntax error in \${path.relative(root, file)}: \${error.message}\`);
   }
 }
 
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
-  const attrPattern = /<(script|link)\\b[^>]*?\\b(src|href)\\s*=\\s*["']([^"']+)["'][^>]*>/gi;
+  const attrPattern = /<(script|link)\b[^>]*?\b(src|href)\s*=\s*["']([^"']+)["'][^>]*>/gi;
   let match;
   while ((match = attrPattern.exec(html))) {
     const tag = match[1].toLowerCase();
     const attr = match[2].toLowerCase();
     const raw = match[3].trim();
     if ((tag === 'script' && attr !== 'src') || (tag === 'link' && attr !== 'href')) continue;
-    if (!raw || raw.startsWith('#') || /^(?:[a-z]+:|\\/\\/)/i.test(raw)) continue;
+    if (!raw || raw.startsWith('#') || /^(?:[a-z]+:|\/\/)/i.test(raw)) continue;
     const pathname = decodeURIComponent(raw.split(/[?#]/, 1)[0]);
     if (!pathname) continue;
     const target = pathname.startsWith('/')
-      ? path.join(root, pathname.replace(/^\\/+/, ''))
+      ? path.join(root, pathname.replace(/^\/+/, ''))
       : path.resolve(path.dirname(file), pathname);
     if (!fs.existsSync(target)) {
-      errors.push(`Missing local ${tag} ${attr} in ${path.relative(root, file)}: ${raw}`);
+      errors.push(\`Missing local \${tag} \${attr} in \${path.relative(root, file)}: \${raw}\`);
     }
   }
 }
 
 if (errors.length) {
-  console.error('\\nValidation failed:');
+  console.error('\nValidation failed:');
   errors.forEach((error) => console.error(' - ' + error));
   process.exitCode = 1;
 } else {
-  console.log(`\\nValidation passed: ${jsFiles.length} JavaScript files and ${htmlFiles.length} HTML files checked.`);
+  console.log(\`\nValidation passed: \${jsFiles.length} JavaScript files and \${htmlFiles.length} HTML files checked.\`);
 }
