@@ -11,18 +11,18 @@ Follow-up remediation commits: migration 010 (`96976d64dfa079e3d24d08317bfb74530
 
 This is a repository-level static audit of the GitHub tree, HTML/CSS/JavaScript, Supabase schema and migrations, Edge Function, documentation, branch refs, pull requests and GitHub Actions. It does not represent a live Supabase database inspection or browser end-to-end test.
 
-Files reviewed include all tracked application routes, application JavaScript, shared/dashboard CSS, all 12 SQL schema/migration files, `create-sub-admin`, CI workflow, validation script and setup/architecture/roadmap/release documentation.
+Files reviewed include all tracked application routes, application JavaScript, shared/dashboard CSS, the original schema and migrations 001–009; follow-up migration 010 was also reviewed, along with `create-sub-admin`, CI workflow, validation script and setup/architecture/roadmap/release documentation.
 
 ## Repository state
 
 - GitHub default branch: `feature/full-platform-build`.
-- `feature/full-platform-build` HEAD: `98bc40ef2694d2f2fb5740ae59b0be00776f6b79`.
+- `feature/full-platform-build` current HEAD: `5d5ee733c42a6d795832052944cd2f46a83d11c3` (82 commits ahead of `security-platform-phase1`, 0 behind).
 - `security-platform-phase1` HEAD: `4ed80558cdb2bb7e7814963707e8b910a73e35bb`; feature branch is 73 commits ahead and 0 behind this base.
 - `main` HEAD: `a9b5602859ea92b645c23230e575312d5490f088`; feature and main have diverged (feature is 74 commits ahead and 3 behind). Do not merge or reset either branch without reviewing the three main-only commits.
 - PR #3 is **closed, unmerged, and still marked draft**. Its recorded head is `11377f2db795857b33279deab451fc4d6c4efd8b`, which is behind the current feature branch HEAD. Do not treat PR #3 as the active review of the current branch.
 - All three branch refs are reported unprotected.
 - A remote GitHub API cannot report the state of a developer's local working tree; local `git status` remains unverified.
-- GitHub Actions run 46808087861 for the audited HEAD completed successfully. The workflow runs only JavaScript syntax parsing and local HTML script/link asset checks.
+- GitHub Actions run 46809503588 for the current branch HEAD completed successfully. The workflow runs only JavaScript syntax parsing and local HTML script/link asset checks. The workflow runs only JavaScript syntax parsing and local HTML script/link asset checks.
 
 ## Findings
 
