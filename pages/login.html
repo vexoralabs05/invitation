@@ -42,7 +42,7 @@
 <div class="auth-field"><label for="login-password">PASSWORD</label><input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Your password" required minlength="8"></div>
 <button class="btn btn-dark auth-submit" type="submit">Log in <span>↗</span></button>
 </form>
-<section class="demo-access" aria-label="Frontend demo accounts" style="margin-top:22px;padding:16px;border:1px dashed #b9a98a;background:#faf8f3">
+<section class="demo-access" aria-label="Frontend demo accounts" hidden style="margin-top:22px;padding:16px;border:1px dashed #b9a98a;background:#faf8f3">
 <p style="font-size:11px;font-weight:700;letter-spacing:.08em;margin:0 0 8px">FRONTEND DEMO WORKSPACE</p>
 <p style="font-size:12px;color:#6b655b;margin:0 0 12px">Demo data stays in this browser only. Choose a role to preview its dashboard.</p>
 <div style="display:grid;gap:8px">
@@ -58,8 +58,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../assets/js/supabase-config.js"></script><script src="../assets/js/demo-mode.js"></script>
 <script>
+const demoPanel=document.querySelector('.demo-access');
+if(new URLSearchParams(location.search).get('demo')==='1') demoPanel.hidden=false;
 document.querySelectorAll('[data-demo-login]').forEach(button=>button.addEventListener('click',()=>{
- localStorage.setItem('vexora_demo_mode','1');
+ sessionStorage.setItem('vexora_demo_mode','1');
  document.getElementById('login-email').value=button.dataset.demoLogin;
  document.getElementById('login-password').value='Demo1234!';
  document.querySelector('[data-auth-form="login"]').requestSubmit();
