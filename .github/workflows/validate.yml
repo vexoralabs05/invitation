@@ -1,0 +1,19 @@
+name: Validate platform
+on:
+  pull_request:
+  push:
+    branches:
+      - feature/full-platform-build
+      - security-platform-phase1
+jobs:
+  static-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate JavaScript syntax and local HTML assets
+        run: node scripts/validate-project.mjs
