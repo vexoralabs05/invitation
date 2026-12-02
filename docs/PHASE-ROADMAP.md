@@ -33,7 +33,7 @@ This roadmap reflects the implementation on `feature/full-platform-build`. A che
 - [ ] Add share-card metadata and social preview QA
 
 ## Phase 04 — Guest and RSVP management
-- [x] Customer guest list: add and remove guests
+- [x] Customer guest list: add, edit and remove guests
 - [x] Guest list CSV export with spreadsheet formula-injection mitigation
 - [x] Public RSVP form and server-side input validation
 - [x] RSVP updates by invitation/email and per-email throttling
