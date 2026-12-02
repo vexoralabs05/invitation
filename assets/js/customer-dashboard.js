@@ -40,7 +40,7 @@ function renderBudgetAccess(){
 async function loadTemplateCatalog(){const root=document.getElementById('template-catalog');if(!root)return;const {data,error}=await db.from('templates').select('id,title,description,product_key,html_path,preview_image_url').eq('status','published').order('created_at',{ascending:false});root.innerHTML='';if(error){root.textContent=error.message;return}if(!data?.length){root.textContent='දැනට templates publish කර නැත.';return}data.forEach(t=>{const row=document.createElement('div');row.className='data-row';const info=document.createElement('div'),title=document.createElement('strong'),desc=document.createElement('p');title.textContent=t.title;desc.textContent=(t.description||'')+' · '+t.product_key;info.append(title,desc);row.append(info);const preview=document.createElement('a');preview.href=t.html_path;preview.target='_blank';preview.rel='noopener';preview.textContent='Preview';row.append(preview);const btn=document.createElement('button');btn.textContent='Request design';btn.onclick=async()=>{const {error}=await db.from('orders').insert({user_id:user.id,product_key:t.product_key,template_id:t.id,customer_note:'Template request: '+t.title,status:'pending',admin_note:''});if(error){say(error.message,true);return}say('Design request sent. VEXORA team will contact you.');loadOrders()};row.append(btn);root.append(row)})}
 async function loadOrders(){const {data,error}=await db.from('orders').select('id,status,product_key,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(8);const el=document.getElementById('orders');el.innerHTML='';if(error){el.textContent='No order information available yet.';return;}if(!data?.length){el.textContent='No orders yet.';return;}data.forEach(x=>{const d=document.createElement('div');d.className='data-row';d.textContent=x.product_key.replaceAll('-',' ')+' · '+x.status;el.append(d);});}
 async function loadInvitations(){
- const {data,error}=await db.from('invitations').select('id,title,status,event_date').eq('user_id',user.id).order('created_at',{ascending:false}).limit(100);
+ const {data,error}=await db.from('invitations').select('id,title,status,event_date,slug,rsvp_enabled').eq('user_id',user.id).order('created_at',{ascending:false}).limit(100);
  const el=document.getElementById('invitations');el.innerHTML='';
  const guestSelect=document.getElementById('guest-invitation');
  guestSelect.replaceChildren(new Option('Choose an invitation',''));
@@ -62,7 +62,7 @@ async function loadGuests(){
  const root=document.getElementById('guest-list'),summary=document.getElementById('guest-summary');
  root.replaceChildren();
  if(!invitationId){summary.textContent='Select an invitation to manage its guest list.';return;}
- const {data,error}=await db.from('guests').select('id,full_name,email,phone,created_at,rsvps(response,party_size,responded_at)').eq('invitation_id',invitationId).order('created_at',{ascending:false});
+ const {data,error}=await db.from('guests').select('id,full_name,email,phone,invite_code,created_at,rsvps(response,party_size,responded_at)').eq('invitation_id',invitationId).order('created_at',{ascending:false});
  if(error){summary.textContent='Could not load guests: '+error.message;return;}
  const rows=data||[],responded=rows.filter(x=>x.rsvps?.length).length;
  summary.textContent=rows.length+' guests · '+responded+' responses received · '+(rows.length-responded)+' awaiting response';
@@ -85,6 +85,18 @@ async function loadGuests(){
    form.scrollIntoView({behavior:'smooth',block:'center'});
    form.elements.namedItem('full_name').focus();
   });
+  const invite=document.createElement('button');invite.type='button';invite.textContent='Copy RSVP link';
+  const currentInvitation=invitationRows.find(item=>item.id===invitationId);
+  invite.disabled=!x.email||currentInvitation?.status!=='published'||!currentInvitation?.rsvp_enabled;
+  invite.title=!x.email?'Add an email address to create a personal RSVP link':currentInvitation?.status!=='published'?'Publish this invitation first':!currentInvitation?.rsvp_enabled?'Enable RSVP for this invitation':'Copy this guest’s personal RSVP link';
+  invite.addEventListener('click',async()=>{
+   if(invite.disabled)return;
+   const url=new URL('/pages/invitation.html',location.origin);
+   url.searchParams.set('slug',currentInvitation.slug);
+   url.searchParams.set('guest',x.invite_code);
+   try{await navigator.clipboard.writeText(url.toString());say('Personal RSVP link copied for '+x.full_name+'.');}
+   catch{say('Could not copy the link. Check browser clipboard permission.',true);}
+  });
   const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.setAttribute('aria-label','Remove '+x.full_name);
   remove.addEventListener('click',async()=>{
    if(!window.confirm('Remove '+x.full_name+' from this guest list?'))return;
@@ -92,7 +104,7 @@ async function loadGuests(){
    if(error){say('Could not remove guest: '+error.message,true);return;}
    say('Guest removed.');await loadGuests();
   });
-  row.append(details,status,edit,remove);root.append(row);
+  row.append(details,status,edit,invite,remove);root.append(row);
  });
 }
 document.getElementById('guest-invitation').addEventListener('change',loadGuests);
