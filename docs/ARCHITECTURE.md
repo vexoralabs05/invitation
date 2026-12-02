@@ -42,7 +42,7 @@ The frontend uses the Supabase public publishable/anon key only. All ownership a
 ## Current limitations / release work
 
 - Payment gateway checkout, webhook verification and automatic entitlement fulfilment are not implemented.
-- Invitation image upload/storage and quota enforcement are not yet implemented; current builder stores an optional photo URL.
+- Customer-owned invitation cover-image uploads are implemented through the public `invitation-media` bucket with owner-scoped write policies and a 5 MB MIME allow-list. The bucket is public-read by design; private galleries, guest-contributed media, per-organization quotas and private asset access are not implemented.
 - RSVP email delivery/invitation sending is not implemented.
 - Turnstile token verification and IP-based edge rate limiting remain pre-launch work.
 - Audit/activity log storage and UI are not implemented; `activity.view` is reserved.
