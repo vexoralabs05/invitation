@@ -6,7 +6,7 @@
   const panel = $('staff-security');
   const notice = $('security-notice');
 
-  if (!panel || !window.supabase || !cfg.url || !cfg.anonKey) return;
+  if (!panel || !window.supabase || (!window.VEXORA_DEMO_MODE && (!cfg.url || !cfg.anonKey))) return;
 
   const db = window.supabase.createClient(cfg.url, cfg.anonKey);
   const permissionLabels = {
