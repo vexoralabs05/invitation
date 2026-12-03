@@ -3,8 +3,8 @@
   const cfg = window.VEXORA_SUPABASE_CONFIG || {};
   const $ = (id) => document.getElementById(id);
   const form = $('builder-form'), status = $('studio-status'), button = $('save-button');
-  if (!window.supabase || !cfg.url || !cfg.anonKey) {
-    status.textContent = 'Supabase connection unavailable. Check the public project configuration and SDK.';
+  if (!window.supabase || (!window.VEXORA_DEMO_MODE && (!cfg.url || !cfg.anonKey))) {
+    status.textContent = 'Application preview is unavailable. Please reload the workspace.';
     status.classList.add('error'); return;
   }
   const db = window.supabase.createClient(cfg.url, cfg.anonKey);
@@ -82,7 +82,7 @@
         if(error)throw error;if(!data?.id)throw new Error('The new invitation could not be verified.');
         invitationId=data.id;history.replaceState({},'',location.pathname+'?id='+encodeURIComponent(invitationId));
       }
-      if(selectedFile){
+      if(selectedFile && !window.VEXORA_DEMO_MODE){
         const extension=selectedFile.type==='image/jpeg'?'jpg':selectedFile.type==='image/png'?'png':'webp';
         uploadedPath=user.id+'/'+invitationId+'/'+crypto.randomUUID()+'.'+extension;
         const {error:uploadError}=await db.storage.from('invitation-media').upload(uploadedPath,selectedFile,{cacheControl:'3600',contentType:selectedFile.type,upsert:false});
@@ -96,7 +96,11 @@
         $('photo').value='';$('photo-file').value='';
         if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);previewObjectUrl=null;preview();
       }
-      $('slug').value=slug;say('Draft saved. Your cover image and invitation details are stored.');return true;
+      $('slug').value=slug;
+      say(window.VEXORA_DEMO_MODE && selectedFile
+        ? 'Draft saved in this browser. The selected cover image is preview-only and is not uploaded in preview mode.'
+        : 'Draft saved. Your invitation details are stored.');
+      return true;
     }catch(error){
       if(uploadedPath)await db.storage.from('invitation-media').remove([uploadedPath]).catch(()=>{});
       say(error.message||'Could not save invitation.',true);return false;
