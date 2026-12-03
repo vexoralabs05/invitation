@@ -10,7 +10,7 @@
     status.hidden = false;
   };
 
-  if (!window.supabase || !config.url || !config.anonKey) {
+  if (!window.supabase || (!window.VEXORA_DEMO_MODE && (!config.url || !config.anonKey))) {
     setStatus('Account services are unavailable. Check the Supabase SDK and public project configuration, then reload this page.', true);
     return;
   }
