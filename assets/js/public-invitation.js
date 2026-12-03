@@ -10,7 +10,7 @@
   const slug = params.get('slug');
   const guestToken = params.get('guest');
 
-  if (!window.supabase || !cfg.url || !cfg.anonKey) {
+  if (!window.supabase || (!window.VEXORA_DEMO_MODE && (!cfg.url || !cfg.anonKey))) {
     root.textContent = 'Invitation service is temporarily unavailable.';
     return;
   }
