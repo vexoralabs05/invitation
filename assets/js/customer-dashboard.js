@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const cfg=window.VEXORA_SUPABASE_CONFIG||{}, note=document.getElementById('notice');
-if(!window.supabase||!cfg.url||!cfg.anonKey){note.hidden=false;note.textContent='Supabase connection is not configured.';return;}
+if(!window.supabase||(!window.VEXORA_DEMO_MODE&&(!cfg.url||!cfg.anonKey))){note.hidden=false;note.textContent='Supabase connection is not configured.';return;}
 const db=window.supabase.createClient(cfg.url,cfg.anonKey);
 const say=(m,e=false)=>{note.hidden=false;note.textContent=m;note.classList.toggle('error',e);};
 let user=null, services=[], budgetTotal=0, invitationRows=[];
