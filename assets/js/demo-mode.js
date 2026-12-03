@@ -109,7 +109,7 @@
       }
       return fail('This demo action is not available.');
     },
-    functions:{invoke:async()=>fail('Sub-admin email invitations are a UI demo only.')},
+    functions:{invoke:async(name,{body={}}={})=>{if(name!=='create-sub-admin')return fail('Unknown demo function.');const email=String(body.email||'').trim().toLowerCase();if(!email||store.profiles.some(p=>p.email===email))return fail('Enter a unique email address.');const id=uid(),profile={id,email,full_name:String(body.full_name||'New Sub-admin'),role:'admin',created_at:now()};store.profiles.push(profile);accounts[email]={id,email,password:'Demo1234!'};persist();return ok({email,id,temporary_password:'Demo1234!'});}},
     storage:{from:()=>({upload:async()=>fail('File uploads are disabled in demo mode.'),getPublicUrl:()=>({data:{publicUrl:''}}),remove:async()=>ok({})})}
   };
   const savedId=localStorage.getItem('vexora_demo_user');if(savedId){const p=profileFor(savedId);if(p)activeUser={id:p.id,email:p.email};}
