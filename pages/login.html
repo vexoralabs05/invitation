@@ -28,6 +28,7 @@
 @media(max-width:480px){.auth-wrap{padding-top:30px}.auth-panel{padding:22px 18px}}
 </style>
 <link rel="stylesheet" href="../assets/css/shared-layout.css">
+  <link rel="stylesheet" href="../assets/css/modern-ui.css">
 </head>
 <body>
 <main class="auth-wrap">
@@ -55,11 +56,10 @@
 </section>
 <p class="auth-back"><a href="../index.html">← Back to home</a></p>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../assets/js/supabase-config.js"></script><script src="../assets/js/demo-mode.js"></script>
+<script src="../assets/js/demo-mode.js"></script>
 <script>
 const demoPanel=document.querySelector('.demo-access');
-if(new URLSearchParams(location.search).get('demo')==='1') demoPanel.hidden=false;
+demoPanel.hidden=false;
 document.querySelectorAll('[data-demo-login]').forEach(button=>button.addEventListener('click',()=>{
  sessionStorage.setItem('vexora_demo_mode','1');
  document.getElementById('login-email').value=button.dataset.demoLogin;
