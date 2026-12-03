@@ -2,7 +2,7 @@
   'use strict';
   const params = new URLSearchParams(location.search);
   if (params.get('demo') === '1') sessionStorage.setItem('vexora_demo_mode', '1');
-  if (sessionStorage.getItem('vexora_demo_mode') !== '1') return;
+  sessionStorage.setItem('vexora_demo_mode', '1');
   const KEY = 'vexora_demo_workspace_v1';
   const uid = () => 'demo-' + Math.random().toString(36).slice(2, 11);
   const now = () => new Date().toISOString();
@@ -118,5 +118,12 @@
   window.supabase.createClient=()=>demoClient;
   window.VEXORA_DEMO_MODE=true;
   window.VEXORA_DEMO_RESET=()=>{localStorage.removeItem(KEY);localStorage.removeItem('vexora_demo_user');sessionStorage.removeItem('vexora_demo_mode');location.reload();};
-  console.info('[VEXORA] Demo mode active. Browser-only sample data is enabled.');
+  console.info('[VEXORA] Frontend workspace mode active. Browser-only sample data is enabled.');
+  if (!document.querySelector('.demo-banner')) {
+    const banner=document.createElement('div');
+    banner.className='demo-banner';
+    banner.innerHTML='<span>PREVIEW MODE · Browser-only demo data</span><button type="button" data-demo-reset>Reset demo workspace</button>';
+    document.body.insertBefore(banner,document.body.firstChild);
+    banner.querySelector('[data-demo-reset]').addEventListener('click',()=>window.VEXORA_DEMO_RESET());
+  }
 })();
