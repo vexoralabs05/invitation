@@ -19,13 +19,17 @@ React 19, Vite, TypeScript, Tailwind CSS, React Router, Supabase Auth/Postgres/S
 - DNS: configure the custom domain CNAME to `vexoralabs05.github.io`.
 - The workflow creates a lockfile in CI before running `npm ci`; commit a generated `package-lock.json` once dependencies have been installed locally.
 
-## Supabase foundation
-Apply `supabase/migrations/001_initial_schema.sql` in the Supabase SQL Editor or with the Supabase CLI, then run `supabase/seed.sql`.
-Configure the Auth Site URL as `https://invitation.vexoralabs.com.lk` and add the production and local redirect URLs.
-Only the browser-safe anon/publishable key is used by the frontend. Never expose a service-role or secret key.
+## Supabase integration
+The current Supabase project already contains an earlier schema with overlapping table names and RLS enabled. **Do not apply the new initial schema or seed file to that database yet.** The new schema must first be reconciled with the existing tables and access policies in a reviewed migration. The current frontend uses Supabase Auth only when the two public client environment values are configured.
+
+Set the following GitHub Actions repository secrets under Settings → Secrets and variables → Actions:
+- `VITE_SUPABASE_URL`: the project's API URL.
+- `VITE_SUPABASE_ANON_KEY`: the browser-safe anon/publishable key.
+
+Never expose a service-role or secret key in the browser or GitHub Pages build.
 
 ## Social previews
 GitHub Pages is static, so default Open Graph tags are shared across invitation links. Dynamic WhatsApp previews need a future Supabase Edge Function or lightweight Worker that returns event-specific OG HTML.
 
 ## Current milestone
-This commit establishes the repository/deployment foundation and database schema. The initial landing shell is temporary foundation UI; authenticated dashboards, invitation templates, event workflows and customer-facing routes are the next implementation stage.
+The public landing page, six design previews, template filtering, Supabase email/password sign-up and sign-in UI, session-aware navigation, and a protected account placeholder are implemented. The account workspace, event editor, guest management, RSVP workflows, admin console, storage, and database integration are not complete yet. The database schema is intentionally not applied until the existing project schema and RLS policies have been reconciled.
