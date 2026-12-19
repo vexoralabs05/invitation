@@ -296,6 +296,7 @@ revoke all on public.profiles,public.admin_customer_assignments,public.admin_per
  public.budget_categories,public.transactions from anon;
 revoke all on public.templates from anon;
 grant select on public.templates to anon,authenticated;
+grant insert,update,delete on public.templates to authenticated;
 
 grant select on public.profiles,public.admin_customer_assignments,public.admin_permissions,
  public.audit_logs,public.events,public.sub_events,public.guests,public.guest_sub_events,
