@@ -2,7 +2,7 @@
 Fresh admin-operated digital invitation software service. Public template gallery; private admin email login; customer/event management, five starter templates and an editable, reusable template library, per-guest customization, individual QR and links, RSVP and budget tracking.
 
 ## Deploy
-This repository is a static frontend and uses Supabase Auth/Postgres. The new additive database schema is documented in database/schema.sql, database/workspace.sql, database/templates.sql and database/payment.sql (applied to the invitation project, not the unrelated CRM). Use GitHub Actions as the Pages source; the workflow publishes only web assets. CNAME identifies the existing domain.
+This repository is a static frontend and uses Supabase Auth/Postgres. The new additive database schema is documented in database/schema.sql, database/workspace.sql, database/templates.sql and database/payment.sql (applied to the invitation project, not the unrelated CRM). Use GitHub Actions as the Pages source; the workflow publishes only web assets. Temporarily use the default GitHub Pages project URL https://vexoralabs05.github.io/invitation/. Remove the custom domain in the Invitation repository Pages settings. Main Vexora site is not modified.
 
 Initial admin email: the verified Vexora owner account. Login with the emailed magic link or one-time code; no shared password. The backend enforces the admin allowlist independently from UI. Existing database tables are not changed.
 
