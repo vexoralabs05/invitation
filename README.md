@@ -1,35 +1,15 @@
-# Vexora Labs Digital Invitations
+# Vexora Invitations
+Fresh admin-operated digital invitation software service. Public template gallery; private admin email login; customer/event management, five starter templates and an editable, reusable template library, per-guest customization, individual QR and links, RSVP and budget tracking.
 
-Multi-tenant digital invitation and event-management SaaS for weddings and birthdays.
+## Deploy
+This repository is a static frontend and uses Supabase Auth/Postgres. The new additive database schema is documented in database/schema.sql, database/workspace.sql, database/templates.sql and database/payment.sql (applied to the invitation project, not the unrelated CRM). Use GitHub Actions as the Pages source; the workflow publishes only web assets. CNAME identifies the existing domain.
 
-## Stack
-React 19, Vite, TypeScript, Tailwind CSS, React Router, Supabase Auth/Postgres/Storage/Realtime, React Hook Form, Zod, Framer Motion and Recharts.
+Initial admin email: the verified Vexora owner account. Login with the emailed magic link or one-time code; no shared password. The backend enforces the admin allowlist independently from UI. Existing database tables are not changed.
 
-## Local development
-1. Install Node.js 20 or later.
-2. Copy `.env.example` to `.env.local`.
-3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-4. Run `npm install`, then `npm run dev`.
+Guest links use random UUID bearer tokens in URL fragments. Only the specifically invited person's display fields are returned; anonymous table access is denied. Admins should only share each QR/link with its intended guest. Unpublishing an event disables all its guest links. RSVP deadlines and headcount limits are enforced server-side. Public website has WhatsApp inquiries only; no public pricing or payment gateway. Admin marks payment received before activating a customer invitation. No automated outgoing messages.
 
-## GitHub Pages
-- Repository: `vexoralabs05/invitation`
-- Domain: `invitation.vexoralabs.com.lk`
-- Set GitHub Actions repository secrets: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
-- In Settings → Pages, select **GitHub Actions** as the deployment source.
-- DNS: configure the custom domain CNAME to `vexoralabs05.github.io`.
-- The workflow creates a lockfile in CI before running `npm ci`; commit a generated `package-lock.json` once dependencies have been installed locally.
+Pinned local dependencies: supabase-js 2.121.0 (MIT), qrcode-generator 2.0.4 (MIT). All customer data stays in the backend; there are no secrets in the frontend. Use a local HTTP server to preview, never file://.
 
-## Supabase integration
-The current Supabase project already contains an earlier schema with overlapping table names and RLS enabled. **Do not apply the new initial schema or seed file to that database yet.** The new schema must first be reconciled with the existing tables and access policies in a reviewed migration. The current frontend uses Supabase Auth only when the two public client environment values are configured.
+Workspace includes event planning, customer records, five template styles, guest CRUD, invite links, QR downloads, RSVP, check-in by scanned/copied link, seating tables, tasks, venue, moderated photo-link gallery, approved media/music links, activity and budget analytics. Direct binary photo uploads and automated outbound messaging are not enabled.
 
-Set the following GitHub Actions repository secrets under Settings → Secrets and variables → Actions:
-- `VITE_SUPABASE_URL`: the project's API URL.
-- `VITE_SUPABASE_ANON_KEY`: the browser-safe anon/publishable key.
-
-Never expose a service-role or secret key in the browser or GitHub Pages build.
-
-## Social previews
-GitHub Pages is static, so default Open Graph tags are shared across invitation links. Dynamic WhatsApp previews need a future Supabase Edge Function or lightweight Worker that returns event-specific OG HTML.
-
-## Current milestone
-The public landing page, six design previews, template filtering, Supabase email/password sign-up and sign-in UI, session-aware navigation, and a protected account placeholder are implemented. The account workspace, event editor, guest management, RSVP workflows, admin console, storage, and database integration are not complete yet. The database schema is intentionally not applied until the existing project schema and RLS policies have been reconciled.
+Template artwork can be uploaded by authorized admin users to the public template-art bucket. Do not upload private customer/guest photos there. Template styling is structured data, not executable markup.
