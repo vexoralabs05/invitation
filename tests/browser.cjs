@@ -128,7 +128,7 @@ const catalog=[
 function mock(catalog){
  const id='c1',event={id,title:'Wedding reception',customer_name:'Test',event_type:'Wedding',event_date:'2027-02-14',event_time:'10:00',host_names:'Amara & Nimal',venue:'Colombo, Sri Lanka',template:'ivory',timezone:'Asia/Colombo',currency:'LKR',fixed_cost:0,target_budget:50000,cost_per_guest:50,is_published:true,payment_status:'paid',allow_rsvp_changes:true};
  const guest={id:'guest',name:'Sample guest',token:'f8a60000-0000-4000-8000-000000000001',party_limit:2,rsvp_status:'pending',attending_count:0,event_id:id};
- let records={vxi_templates:catalog,vxi_events:[event],vxi_guests:[guest],vxi_tables:[],vxi_activity:[],vxi_tasks:[],vxi_media:[]};
+ let records={vxi_templates:catalog,vxi_events:[event],vxi_guests:[guest],vxi_tables:[],vxi_activity:[],vxi_tasks:[],vxi_media:[],vxi_customer_requests:[]};
  let j={...guest,...event,event_title:event.title,guest_name:guest.name,rsvp_open:true,template_design:catalog.find(t=>t.id==='ivory'),allow_guest_gallery:true};
  let onAuth;window.replies=0;
  const db={auth:{getSession:async()=>({data:{session:location.search.includes('staff')?{user:{id:'1'}}:null}}),signOut:async()=>{onAuth('SIGNED_OUT',null);return {}},onAuthStateChange:fn=>onAuth=fn},
