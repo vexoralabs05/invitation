@@ -1,0 +1,22 @@
+name: Invitation browser checks
+on:
+  push:
+    branches: [main, redesign/luxe-refresh]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check client syntax
+        run: node --check app.js
+      - name: Run isolated browser checks
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.57.0
+          node tests/browser.cjs

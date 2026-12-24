@@ -1,10 +1,10 @@
 # Vexora Invitations
-Fresh admin-operated digital invitation software service. Public template gallery; private admin email login; customer/event management, five starter templates and an editable, reusable template library, per-guest customization, individual QR and links, RSVP and budget tracking.
+Fresh admin-operated digital invitation software service. Public template gallery, private admin email login; customer/event management, eight starter templates and an editable, reusable template library, per-guest customization, individual QR and links, RSVP and budget tracking.
 
 ## Deploy
-This repository is a static frontend and uses Supabase Auth/Postgres. The new additive database schema is documented in database/schema.sql, database/workspace.sql, database/templates.sql and database/payment.sql (applied to the invitation project, not the unrelated CRM). Use GitHub Actions as the Pages source; the workflow publishes only web assets. Temporarily use the default GitHub Pages project URL https://vexoralabs05.github.io/invitation/. Remove the custom domain in the Invitation repository Pages settings. Main Vexora site is not modified.
+This repository is a static frontend and uses Supabase Auth/Postgres. The new additive database schema is documented in database/schema.sql, database/workspace.sql, database/templates.sql database/payment.sql and database/atelier.sql (applied to the invitation project, not the unrelated CRM). Use GitHub Actions as the Pages source; the workflow publishes only web assets. Temporarily use the default GitHub Pages project URL https://vexoralabs05.github.io/invitation/. Remove the custom domain in the Invitation repository Pages settings. Main Vexora site is not modified.
 
-Initial admin email: the verified Vexora owner account. Login with the emailed magic link or one-time code; no shared password. The backend enforces the admin allowlist independently from UI. Existing database tables are not changed.
+Initial admin email: the verified Vexora owner account. Login with the emailed magic link or one-time code; no shared password. The backend enforces the admin allowlist independently from UI. Pre-register and verify each administrator in Auth before adding them to the allowlist. The email login screen requests sign-in only.
 
 Guest links use random UUID bearer tokens in URL fragments. Only the specifically invited person's display fields are returned; anonymous table access is denied. Admins should only share each QR/link with its intended guest. Unpublishing an event disables all its guest links. RSVP deadlines and headcount limits are enforced server-side. Public website has WhatsApp inquiries only; no public pricing or payment gateway. Admin marks payment received before activating a customer invitation. No automated outgoing messages.
 
@@ -13,3 +13,13 @@ Pinned local dependencies: supabase-js 2.121.0 (MIT), qrcode-generator 2.0.4 (MI
 Workspace includes event planning, customer records, five template styles, guest CRUD, invite links, QR downloads, RSVP, check-in by scanned/copied link, seating tables, tasks, venue, moderated photo-link gallery, approved media/music links, activity and budget analytics. Direct binary photo uploads and automated outbound messaging are not enabled.
 
 Template artwork can be uploaded by authorized admin users to the public template-art bucket. Do not upload private customer/guest photos there. Template styling is structured data, not executable markup.
+
+## Invitation operations
+The preview uses local form fields. Its WhatsApp link contains only the design name. For a lost link or printed pass, select Guests → QR / Link → Replace link and QR. Verify the recipient before sharing the new link. The previous link will stop working for new requests. Previously viewed or downloaded copies cannot be recalled. Protect exported backups as they include personal data and active links.
+
+Deadlines use the event time zone and include the selected day. Leaving the deadline blank allows replies through the event date. Review seating again after RSVP changes.
+
+## Checks
+- Run `node --check app.js`, then `npm install --no-save --ignore-scripts playwright@1.57.0` and `node tests/browser.cjs` on a machine with Chrome. The suite uses synthetic records and a loopback-only test server.
+- Use `database/verify-atelier.sql` in a single transaction after the migration. Its test rows are rolled back.
+- Only web assets are included in the Pages artifact. Keep the Supabase service key out of the repository.
