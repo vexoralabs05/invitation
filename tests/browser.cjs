@@ -131,7 +131,7 @@ function mock(catalog){
  let records={vxi_templates:catalog,vxi_events:[event],vxi_guests:[guest],vxi_tables:[],vxi_activity:[],vxi_tasks:[],vxi_media:[],vxi_customer_requests:[]};
  let j={...guest,...event,event_title:event.title,guest_name:guest.name,rsvp_open:true,template_design:catalog.find(t=>t.id==='ivory'),allow_guest_gallery:true};
  let onAuth;window.replies=0;
- const db={auth:{getSession:async()=>({data:{session:location.search.includes('staff')?{user:{id:'1'}}:location.search.includes('customer')?{user:{id:'customer-1',email:'customer@example.com',user_metadata:{full_name:'Sample Customer'}}}:null}}),signOut:async()=>{onAuth('SIGNED_OUT',null);return {}},onAuthStateChange:fn=>onAuth=fn},
+ const db={auth:{signInWithOtp:async(args)=>{window.requestedSignIn=args;return {error:null}},getSession:async()=>({data:{session:location.search.includes('staff')?{user:{id:'1'}}:location.search.includes('customer')?{user:{id:'customer-1',email:'customer@example.com',user_metadata:{full_name:'Sample Customer'}}}:null}}),signOut:async()=>{onAuth('SIGNED_OUT',null);return {}},onAuthStateChange:fn=>onAuth=fn},
  from(name){let v=records[name];const q={order:()=>q,select:()=>q,eq:()=>q,limit:()=>q,range:()=>q,insert(obj){v.push({...obj,id:'request-'+(v.length+1),created_at:new Date().toISOString()});return q},update(obj){Object.assign(v[0],obj);return q},single(){v=v[0];return q},then(fn){return Promise.resolve({data:structuredClone(v)}).then(fn)}};return q},
  async rpc(name,args){if(name==='vxi_admin_check')return {data:location.search.includes('staff')};if(name==='vxi_guest_respond'){window.replies++;await new Promise(r=>setTimeout(r,100));j.rsvp_status=args.p_status;j.attending_count=args.p_count}return {data:j}}};
  window.supabase={createClient:()=>db};
@@ -172,6 +172,14 @@ let browser;
  assert.equal(await page.textContent('#sample-art .paper-name'),'Jo & Alex <sample>');
  await fit('preview');
  await click('[data-action=modal-close]');
+ await page.goto(base+'#/customer/register');
+ await page.waitForSelector('#customer-auth-form');
+ await page.fill('#customer-auth-form [name=customer_name]','Fixture Customer');
+ await page.fill('#customer-auth-form [name=email]','fixture@example.invalid');
+ await page.locator('#customer-auth-form button[type=submit]').click();
+ await page.waitForFunction(()=>!!window.requestedSignIn);
+ assert.equal(await page.evaluate(()=>window.requestedSignIn.options.emailRedirectTo),base+'?customer=1');
+ assert.equal(await page.evaluate(()=>window.requestedSignIn.options.shouldCreateUser),true);
  await page.goto(base+'#/admin');
  await page.waitForSelector('#login-form');
  await fit('login');
