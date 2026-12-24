@@ -183,7 +183,7 @@ let browser;
  await page.goto(base+'#/invite/bad');await page.getByText('Invitation unavailable',{exact:true}).waitFor();
  await page.goto(base+'?staff#/admin');
  await page.waitForSelector('.page-head');
- const links=await page.locator('.sidebar a[href^="#/admin"]').evaluateAll(nodes=>nodes.map(n=>n.hash));
+ const links=await page.locator('.sidebar a[href^="#/control-room"]').evaluateAll(nodes=>nodes.map(n=>n.hash));
  assert.ok(links.length>=16);
  for(const hash of links){
   await page.goto(base+'?staff'+hash);
