@@ -186,10 +186,10 @@ function analytics(){const e=currentEvent(),s=stats();if(!e)return head('Budget 
 function settings(){let e=currentEvent();return head('Settings','Admin access, publication and event rules.',button('Export event backup','export-event','','ghost'))+panel('Account & security','<p>Signed in as '+esc(S.session?.user?.email||'authorized admin')+'. Admin-only data is protected by database-level access rules. Each guest link is a private bearer link; share it only with the intended person.</p><div class="row" style="margin-top:14px">'+button('Sign out','logout','','ghost')+'</div>')+(e?'<div style="margin-top:18px">'+panel('Event rules','<form id="settings-form" class="stack"><label class="check"><input type="checkbox" name="allow_rsvp_changes" '+(e.allow_rsvp_changes?'checked':'')+'> Allow guests to change their RSVP</label><label class="check"><input type="checkbox" name="allow_guest_gallery" '+(e.allow_guest_gallery?'checked':'')+'> Allow guest photo-link submissions (moderated)</label><label class="field">RSVP deadline<input type="date" name="rsvp_deadline" value="'+esc(e.rsvp_deadline||'')+'"></label><button class="btn primary" type="submit">Save RSVP & gallery rules</button></form>')+'</div>':'')}
 function adminView(){if(!isWorkspace())return;const views={overview,events,guests:()=>guests(false),rsvp:()=>guests(true),activity:()=>head('Live activity','Recent guest changes and check-ins.',button('Refresh','refresh','','ghost'))+panel('Activity log',activityList(100)),builder,'templates-admin':templateManager,sending:()=>sending(false),qr:()=>sending(true),checkin,seating,venue,tasks,gallery:()=>media(true),media:()=>media(false),analytics,settings};adminShell((Object.hasOwn(views,S.view)?views[S.view]:overview)())}
 let refreshId=0;
-function isWorkspace(){return S.admin&&!!S.session&&location.hash.startsWith('#/admin')}
+function isWorkspace(){return S.admin&&!!S.session&&location.hash.startsWith('#/control-room')}
 function clearWorkspace(){
  ++refreshId;
- Object.assign(S,{admin:false,authEmail:'',events:[],guests:[],tables:[],media:[],tasks:[],activity:[],eventId:null,view:'overview',search:'',filter:'all'});
+ Object.assign(S,{admin:false,customer:false,authEmail:'',events:[],guests:[],tables:[],media:[],tasks:[],activity:[],requests:[],eventId:null,view:'overview',search:'',filter:'all'});
  templates=[];closeModal();
  try{localStorage.removeItem('vxi-current-event')}catch{}
 }
