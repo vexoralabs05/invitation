@@ -201,6 +201,8 @@ let browser;
  await page.locator('#customer-request-form button[type=submit]').click();
  await page.getByText('Amara & Nimal').waitFor();
  await page.goto(base+'?staff#/control-room/customer-requests');
+ await page.waitForTimeout(300);
+ console.log('CUSTOMER_REQUEST_ADMIN_VIEW',await page.locator('#app').innerText());
  await page.waitForSelector('[data-action=request-review]');
  await click('[data-action=request-review]');
  await page.check('[name=approved_countdown]');
