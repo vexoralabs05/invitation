@@ -131,9 +131,9 @@ function mock(catalog){
  let records={vxi_templates:catalog,vxi_events:[event],vxi_guests:[guest],vxi_tables:[],vxi_activity:[],vxi_tasks:[],vxi_media:[],vxi_customer_requests:[]};
  let j={...guest,...event,event_title:event.title,guest_name:guest.name,rsvp_open:true,template_design:catalog.find(t=>t.id==='ivory'),allow_guest_gallery:true};
  let onAuth;window.replies=0;
- const db={auth:{getSession:async()=>({data:{session:location.search.includes('staff')?{user:{id:'1'}}:null}}),signOut:async()=>{onAuth('SIGNED_OUT',null);return {}},onAuthStateChange:fn=>onAuth=fn},
- from(name){let v=records[name];const q={order:()=>q,select:()=>q,eq:()=>q,limit:()=>q,range:()=>q,update(obj){Object.assign(v[0],obj);return q},single(){v=v[0];return q},then(fn){return Promise.resolve({data:structuredClone(v)}).then(fn)}};return q},
- async rpc(name,args){if(name==='vxi_admin_check')return {data:true};if(name==='vxi_guest_respond'){window.replies++;await new Promise(r=>setTimeout(r,100));j.rsvp_status=args.p_status;j.attending_count=args.p_count}return {data:j}}};
+ const db={auth:{getSession:async()=>({data:{session:location.search.includes('staff')?{user:{id:'1'}}:location.search.includes('customer')?{user:{id:'customer-1',email:'customer@example.com',user_metadata:{full_name:'Sample Customer'}}}:null}}),signOut:async()=>{onAuth('SIGNED_OUT',null);return {}},onAuthStateChange:fn=>onAuth=fn},
+ from(name){let v=records[name];const q={order:()=>q,select:()=>q,eq:()=>q,limit:()=>q,range:()=>q,insert(obj){v.push({...obj,id:'request-'+(v.length+1),created_at:new Date().toISOString()});return q},update(obj){Object.assign(v[0],obj);return q},single(){v=v[0];return q},then(fn){return Promise.resolve({data:structuredClone(v)}).then(fn)}};return q},
+ async rpc(name,args){if(name==='vxi_admin_check')return {data:location.search.includes('staff')};if(name==='vxi_guest_respond'){window.replies++;await new Promise(r=>setTimeout(r,100));j.rsvp_status=args.p_status;j.attending_count=args.p_count}return {data:j}}};
  window.supabase={createClient:()=>db};
 }
 
@@ -191,6 +191,22 @@ let browser;
   await page.waitForFunction(h=>document.querySelector('.sidebar .active')?.hash===h,hash);
   await fit(hash);
  }
+ await page.goto(base+'?customer');
+ await page.waitForSelector('.page-head');
+ assert.ok(await page.getByText('My invitation requests').count());
+ await click('[data-action=customer-new-request]');
+ await page.fill('[name=customer_name]','Sample Customer');
+ await page.fill('[name=host_names]','Amara & Nimal');
+ await page.check('[name=feature_countdown]');
+ await page.locator('#customer-request-form button[type=submit]').click();
+ await page.getByText('Amara & Nimal').waitFor();
+ await page.goto(base+'?staff#/control-room/customer-requests');
+ await page.waitForSelector('[data-action=request-review]');
+ await click('[data-action=request-review]');
+ await page.check('[name=approved_countdown]');
+ await page.selectOption('[name=status]','approved');
+ await page.locator('#request-review-form button[type=submit]').click();
+ await page.getByText('Approved',{exact:true}).waitFor();
  await page.goto(base+'?staff#/admin/guests');await click('[data-action=share]');
  await page.waitForSelector('.qr-preview svg');await fit('share');
  const original=await page.inputValue('.copy-field input');
