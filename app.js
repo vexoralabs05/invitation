@@ -28,7 +28,7 @@ function paperStyles(t){return '--paper:'+t.paper+';--ink:'+t.ink+';--accent:'+t
 function artBackground(t){const u=safeUrl(t.image_url);return u?'<img class="paper-backdrop" src="'+esc(u)+'" alt="" aria-hidden="true" referrerpolicy="no-referrer">':''}
 const sampleDates={ivory:'14 February 2027',botanical:'21 March 2027',starlight:'17 April 2027',rose:'08 May 2027',linen:'12 June 2027'};
 async function loadTemplates(){
- const nonce=routeNonce, admin=S.admin && location.hash.startsWith('#/admin');
+ const nonce=routeNonce, admin=S.admin && location.hash.startsWith('#/control-room');
  try{
    let q=db.from('vxi_templates').select('*');
    if(!admin) q=q.eq('is_listed',true);
