@@ -129,7 +129,7 @@ function mock(catalog){
  const id='c1',event={id,title:'Wedding reception',customer_name:'Test',event_type:'Wedding',event_date:'2027-02-14',event_time:'10:00',host_names:'Amara & Nimal',venue:'Colombo, Sri Lanka',template:'ivory',timezone:'Asia/Colombo',currency:'LKR',fixed_cost:0,target_budget:50000,cost_per_guest:50,is_published:true,payment_status:'paid',allow_rsvp_changes:true};
  const guest={id:'guest',name:'Sample guest',token:'f8a60000-0000-4000-8000-000000000001',party_limit:2,rsvp_status:'pending',attending_count:0,event_id:id};
  let records={vxi_templates:catalog,vxi_events:[event],vxi_guests:[guest],vxi_tables:[],vxi_activity:[],vxi_tasks:[],vxi_media:[],vxi_customer_requests:[]};
- let j={...guest,...event,event_title:event.title,guest_name:guest.name,rsvp_open:true,template_design:catalog.find(t=>t.id==='ivory'),allow_guest_gallery:true};
+ let j={...guest,...event,event_title:event.title,guest_name:guest.name,rsvp_open:true,template_design:catalog.find(t=>t.id==='ivory'),allow_guest_gallery:true,guest_content:{envelope:true,countdown:true,story:[['2020','Our first date','A beautiful evening']],schedule:[['10:00','Ceremony','Colombo']],faq:[['Dress code?','Formal']],order:['schedule','story','faq']}};
  let onAuth;window.replies=0;
  const db={auth:{getSession:async()=>({data:{session:location.search.includes('staff')?{user:{id:'1'}}:location.search.includes('customer')?{user:{id:'customer-1',email:'customer@example.com',user_metadata:{full_name:'Sample Customer'}}}:null}}),signOut:async()=>{onAuth('SIGNED_OUT',null);return {}},onAuthStateChange:fn=>onAuth=fn},
  from(name){let v=records[name];const q={order:()=>q,select:()=>q,eq:()=>q,limit:()=>q,range:()=>q,insert(obj){v.push({...obj,id:'request-'+(v.length+1),created_at:new Date().toISOString()});return q},update(obj){Object.assign(v[0],obj);return q},single(){v=v[0];return q},then(fn){return Promise.resolve({data:structuredClone(v)}).then(fn)}};return q},
@@ -185,6 +185,11 @@ let browser;
  const [calendarDownload]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Add to calendar'}).click()]);
  assert.equal(calendarDownload.suggestedFilename(),'vexora-event.ics');
  assert.equal(await page.locator('.vxi-guest-dock button').count(),3);
+ await page.getByRole('heading',{name:'Our love story'}).waitFor();
+ await page.getByRole('heading',{name:'Celebration schedule'}).waitFor();
+ await page.getByText('Dress code?',{exact:true}).click();
+ assert(await page.getByText('Formal',{exact:true}).isVisible());
+ await fit('extended invitation');
  await page.evaluate(()=>{document.querySelector('[value=attending]').click();document.querySelector('[value=declined]').click()});
  await page.waitForSelector('#reply .attending');
  assert.equal(await page.evaluate(()=>window.replies),1);
@@ -199,6 +204,18 @@ let browser;
   await page.waitForFunction(h=>document.querySelector('.sidebar .active')?.hash===h,hash);
   await fit(hash);
  }
+ await page.goto(base+'?staff#/control-room/builder');
+ await page.waitForSelector('[data-action=event-experience]');
+ await click('[data-action=event-experience]');
+ await page.fill('[name=story]','2020 | First met | A wonderful day');
+ await page.fill('[name=schedule]','10:00 | Ceremony | Colombo');
+ await page.fill('[name=faq]','Dress code? | Formal');
+ await page.selectOption('[name=order]','schedule,story,faq');
+ await page.locator('#event-experience-form button[type=submit]').click();
+ await page.waitForSelector('#event-experience-form',{state:'detached'});
+ await click('[data-action=event-experience]');
+ assert.equal(await page.inputValue('[name=story]'),'2020 | First met | A wonderful day');
+ await click('[data-action=modal-close]');
  await page.goto(base+'?customer');
  await page.waitForSelector('.page-head');
  assert.ok(await page.getByText('My invitation requests').count());
