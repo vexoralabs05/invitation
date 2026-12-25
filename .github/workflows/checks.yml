@@ -15,7 +15,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Check client syntax
-        run: node --check app.js && node --check guest-experience.js && node tests/guest-experience.cjs
+        run: node --check app.js && node --check guest-experience.js && node --check guest-tools.js && node tests/guest-experience.cjs && node tests/guest-tools.cjs
       - name: Run isolated browser checks
         run: |
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.57.0

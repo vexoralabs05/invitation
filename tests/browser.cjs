@@ -130,9 +130,9 @@ function mock(catalog){
  const guest={id:'guest',name:'Sample guest',token:'f8a60000-0000-4000-8000-000000000001',party_limit:2,rsvp_status:'pending',attending_count:0,event_id:id};
  let records={vxi_templates:catalog,vxi_events:[event],vxi_guests:[guest],vxi_tables:[],vxi_activity:[],vxi_tasks:[],vxi_media:[],vxi_customer_requests:[]};
  let j={...guest,...event,event_title:event.title,guest_name:guest.name,rsvp_open:true,template_design:catalog.find(t=>t.id==='ivory'),allow_guest_gallery:true,guest_content:{envelope:true,countdown:true,story:[['2020','Our first date','A beautiful evening']],schedule:[['10:00','Ceremony','Colombo']],faq:[['Dress code?','Formal']],order:['schedule','story','faq']}};
- let onAuth;window.replies=0;
+ let onAuth;window.replies=0;window.guestInserts=[];window.injectExistingGuest=()=>records.vxi_guests.push({id:"late",name:"ZZ Race Guest",email:"late@example.com",phone:"",party_limit:1,rsvp_status:"pending",attending_count:0,event_id:id});
  const db={auth:{getSession:async()=>({data:{session:location.search.includes('staff')?{user:{id:'1'}}:location.search.includes('customer')?{user:{id:'customer-1',email:'customer@example.com',user_metadata:{full_name:'Sample Customer'}}}:null}}),signOut:async()=>{onAuth('SIGNED_OUT',null);return {}},onAuthStateChange:fn=>onAuth=fn},
- from(name){let v=records[name];const q={order:()=>q,select:()=>q,eq:()=>q,limit:()=>q,range:()=>q,insert(obj){v.push({...obj,id:'request-'+(v.length+1),created_at:new Date().toISOString()});return q},update(obj){Object.assign(v[0],obj);return q},single(){v=v[0];return q},then(fn){return Promise.resolve({data:structuredClone(v)}).then(fn)}};return q},
+ from(name){let v=records[name];const q={order:()=>q,select:()=>q,eq:()=>q,limit:()=>q,range:()=>q,insert(obj){for(const row of (Array.isArray(obj)?obj:[obj])){if(name==='vxi_guests')window.guestInserts.push(structuredClone(row));v.push({...row,id:'request-'+(v.length+1),created_at:new Date().toISOString()})}return q},update(obj){Object.assign(v[0],obj);return q},single(){v=v[0];return q},then(fn){return Promise.resolve({data:structuredClone(v)}).then(fn)}};return q},
  async rpc(name,args){if(name==='vxi_admin_check')return {data:location.search.includes('staff')};if(name==='vxi_guest_respond'){window.replies++;await new Promise(r=>setTimeout(r,100));j.rsvp_status=args.p_status;j.attending_count=args.p_count}return {data:j}}};
  window.supabase={createClient:()=>db};
 }
@@ -140,7 +140,7 @@ function mock(catalog){
 
 const server=http.createServer((req,res)=>{
  const p=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
- if(!['index.html','vendor/stationery.jpg','vendor/qrcode.js','vendor/supabase.js','app.js','config.js','mark.svg','styles.css','guest-experience.js','guest-experience.css'].includes(p)){res.writeHead(404);return res.end()}
+ if(!['index.html','vendor/stationery.jpg','vendor/qrcode.js','vendor/supabase.js','app.js','config.js','mark.svg','styles.css','guest-experience.js','guest-experience.css','guest-tools.js'].includes(p)){res.writeHead(404);return res.end()}
  res.setHeader('content-type',({html:'text/html',js:'text/javascript',css:'text/css',jpg:'image/jpeg',svg:'image/svg+xml'})[p.split('.').pop()]+';charset=utf-8');
  if(p==='vendor/supabase.js')return res.end('('+mock.toString()+')('+JSON.stringify(catalog)+')');
  res.end(fs.readFileSync(p))
@@ -149,7 +149,7 @@ let browser;
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const base='http://127.0.0.1:'+server.address().port+'/';
- browser=await chromium.launch({channel:'chrome'});
+ browser=await chromium.launch(process.env.VXI_CHROMIUM?{executablePath:process.env.VXI_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage']}:{channel:'chrome'});
  for(const width of [360,1280,768]){
  const page=await browser.newPage({viewport:{width,height:844},reducedMotion:'reduce'});
  page.setDefaultTimeout(5000);
@@ -232,7 +232,35 @@ let browser;
  await page.selectOption('[name=status]','approved');
  await page.locator('#request-review-form button[type=submit]').click();
  await page.getByText('Approved',{exact:true}).waitFor();
- await page.goto(base+'?staff#/admin/guests');await click('[data-action=share]');
+ await page.goto(base+'?staff#/admin/guests');await click('[data-action=guest-import]');
+ const importFile={name:'local-guests.csv',mimeType:'text/csv',buffer:Buffer.from('name,email,phone,party_limit,personal_message\r\nZZ Imported Guest,z@example.com,+94 77 1234567,2,"<img src=x>, welcome"\r\nZZ Other Guest,,,1,Hello')};
+ await page.locator('input[name=csv]').setInputFiles(importFile);
+ await page.locator('#guest-import-form button[type=submit]').click();
+ await page.waitForSelector('#guest-import-confirm');
+ assert.equal(await page.evaluate(()=>window.guestInserts.length),0);
+ assert.equal(await page.locator('#modal img').count(),0);
+ await fit('import preview');await click('[data-action=modal-close]');
+ assert.equal(await page.evaluate(()=>window.guestInserts.length),0);
+ await click('[data-action=guest-import]');await page.locator('input[name=csv]').setInputFiles(importFile);
+ await page.locator('#guest-import-form button[type=submit]').click();
+ await page.waitForSelector('#guest-import-confirm');await page.check('#guest-import-confirm [name=confirm]');
+ await page.locator('#guest-import-confirm button[type=submit]').click();
+ await page.waitForSelector('#guest-import-confirm',{state:'detached'});
+ assert.equal(await page.evaluate(()=>window.guestInserts.length),2);
+ assert.equal(await page.evaluate(()=>window.guestInserts.every(g=>g.event_id==='c1'&&g.rsvp_status==='pending'&&g.attending_count===0&&!g.token)),true);
+ await page.getByText('ZZ Imported Guest',{exact:true}).waitFor();await fit('imported guest list');
+ await click('[data-action=guest-import]');await page.locator('input[name=csv]').setInputFiles(importFile);
+ await page.locator('#guest-import-form button[type=submit]').click();
+ await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('already matches'));
+ assert.equal(await page.evaluate(()=>window.guestInserts.length),2);await click('[data-action=modal-close]');
+ const raceFile={name:'race-guests.csv',mimeType:'text/csv',buffer:Buffer.from('name,email,phone,party_limit,personal_message\nZZ Race Guest,late@example.com,,1,')};
+ await click('[data-action=guest-import]');await page.locator('input[name=csv]').setInputFiles(raceFile);
+ await page.locator('#guest-import-form button[type=submit]').click();
+ await page.waitForSelector('#guest-import-confirm');await page.evaluate(()=>window.injectExistingGuest());
+ await page.check('#guest-import-confirm [name=confirm]');await page.locator('#guest-import-confirm button[type=submit]').click();
+ await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('already matches'));
+ assert.equal(await page.evaluate(()=>window.guestInserts.length),2);await click('[data-action=modal-close]');
+ await click('[data-action=share]');
  await page.waitForSelector('.qr-preview svg');await fit('share');
  const original=await page.inputValue('.copy-field input');
  page.once('dialog',dialog=>dialog.accept());
@@ -244,7 +272,7 @@ let browser;
  await click('[data-action=logout]');await page.waitForSelector('#login-form');
  assert.equal(await page.locator('.sidebar').count(),0);
  assert.deepEqual(issues,[]);
- console.log(width+'px passed. Tested gallery, personalization, guest RSVP, QR replacement, '+links.length+' admin views and logout.');
+ console.log(width+'px passed. Tested gallery, personalization, guest RSVP, atomic CSV preview/confirmation, duplicate recheck, QR replacement, '+links.length+' admin views and logout.');
  await page.close();
  }
 })().catch(err=>{console.error(err);process.exitCode=1}).finally(async()=>{await browser?.close();server.close()});

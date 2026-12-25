@@ -19,6 +19,8 @@ The preview uses local form fields. Its WhatsApp link contains only the design n
 
 Deadlines use the event time zone and include the selected day. Leaving the deadline blank allows replies through the event date. Review seating again after RSVP changes.
 
+**Bulk guest import:** Guest management → Import CSV → download the five-column template. Save UTF-8 CSV, up to 200 guests (256 KB) at a time. Preview the selected event and guest records, confirm, then save. Duplicate matching names/contact records are rejected before a single atomic insert; the import creates pending guests only. Review the guest list before retrying an interrupted import. No messages are sent.
+
 ## Checks
 - Run `node --check app.js`, then `npm install --no-save --ignore-scripts playwright@1.57.0` and `node tests/browser.cjs` on a machine with Chrome. The suite uses synthetic records and a loopback-only test server.
 - Use `database/verify-atelier.sql` in a single transaction after the migration. Its test rows are rolled back.
