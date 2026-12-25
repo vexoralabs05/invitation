@@ -140,7 +140,7 @@ function mock(catalog){
 
 const server=http.createServer((req,res)=>{
  const p=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
- if(!['index.html','vendor/stationery.jpg','vendor/qrcode.js','vendor/supabase.js','app.js','config.js','mark.svg','styles.css'].includes(p)){res.writeHead(404);return res.end()}
+ if(!['index.html','vendor/stationery.jpg','vendor/qrcode.js','vendor/supabase.js','app.js','config.js','mark.svg','styles.css','guest-experience.js','guest-experience.css'].includes(p)){res.writeHead(404);return res.end()}
  res.setHeader('content-type',({html:'text/html',js:'text/javascript',css:'text/css',jpg:'image/jpeg',svg:'image/svg+xml'})[p.split('.').pop()]+';charset=utf-8');
  if(p==='vendor/supabase.js')return res.end('('+mock.toString()+')('+JSON.stringify(catalog)+')');
  res.end(fs.readFileSync(p))
@@ -177,6 +177,14 @@ let browser;
  await fit('login');
  await page.goto(base+'#/invite/f8a60000-0000-4000-8000-000000000001');
  await page.waitForSelector('#reply');await fit('guest');
+ await page.getByRole('button',{name:'Open invitation',exact:true}).click();
+ await page.waitForSelector('.vxi-envelope',{state:'detached'});
+ await page.waitForSelector('.vxi-countdown-grid');
+ assert.equal(await page.locator('.vxi-countdown-tile').count(),4);
+ await fit('opened guest');
+ const [calendarDownload]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Add to calendar'}).click()]);
+ assert.equal(calendarDownload.suggestedFilename(),'vexora-event.ics');
+ assert.equal(await page.locator('.vxi-guest-dock button').count(),3);
  await page.evaluate(()=>{document.querySelector('[value=attending]').click();document.querySelector('[value=declined]').click()});
  await page.waitForSelector('#reply .attending');
  assert.equal(await page.evaluate(()=>window.replies),1);
