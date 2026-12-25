@@ -130,8 +130,8 @@ function mock(catalog){
  const guest={id:'guest',name:'Sample guest',token:'f8a60000-0000-4000-8000-000000000001',party_limit:2,rsvp_status:'pending',attending_count:0,event_id:id};
  let records={vxi_templates:catalog,vxi_events:[event],vxi_guests:[guest],vxi_tables:[],vxi_activity:[],vxi_tasks:[],vxi_media:[],vxi_customer_requests:[]};
  let j={...guest,...event,event_title:event.title,guest_name:guest.name,rsvp_open:true,template_design:catalog.find(t=>t.id==='ivory'),allow_guest_gallery:true,guest_content:{envelope:true,countdown:true,story:[['2020','Our first date','A beautiful evening']],schedule:[['10:00','Ceremony','Colombo']],faq:[['Dress code?','Formal']],order:['schedule','story','faq']}};
- let onAuth;window.replies=0;window.guestInserts=[];window.injectExistingGuest=()=>records.vxi_guests.push({id:"late",name:"ZZ Race Guest",email:"late@example.com",phone:"",party_limit:1,rsvp_status:"pending",attending_count:0,event_id:id});
- const db={auth:{getSession:async()=>({data:{session:location.search.includes('staff')?{user:{id:'1'}}:location.search.includes('customer')?{user:{id:'customer-1',email:'customer@example.com',user_metadata:{full_name:'Sample Customer'}}}:null}}),signOut:async()=>{onAuth('SIGNED_OUT',null);return {}},onAuthStateChange:fn=>onAuth=fn},
+ let onAuth;window.replies=0;window.authRequests=[];window.guestInserts=[];window.injectExistingGuest=()=>records.vxi_guests.push({id:"late",name:"ZZ Race Guest",email:"late@example.com",phone:"",party_limit:1,rsvp_status:"pending",attending_count:0,event_id:id});
+ const db={auth:{getSession:async()=>({data:{session:location.search.includes('staff')?{user:{id:'1'}}:location.search.includes('customer')&&!location.search.includes('fixtureAuthError')?{user:{id:'customer-1',email:'customer@example.com',user_metadata:{full_name:'Sample Customer'}}}:null}}),signInWithOtp:async payload=>{window.authRequests.push(structuredClone(payload));return {data:{user:null,session:null},error:null}},signOut:async()=>{onAuth('SIGNED_OUT',null);return {}},onAuthStateChange:fn=>onAuth=fn},
  from(name){let v=records[name];const q={order:()=>q,select:()=>q,eq:()=>q,limit:()=>q,range:()=>q,insert(obj){for(const row of (Array.isArray(obj)?obj:[obj])){if(name==='vxi_guests')window.guestInserts.push(structuredClone(row));v.push({...row,id:'request-'+(v.length+1),created_at:new Date().toISOString()})}return q},update(obj){Object.assign(v[0],obj);return q},single(){v=v[0];return q},then(fn){return Promise.resolve({data:structuredClone(v)}).then(fn)}};return q},
  async rpc(name,args){if(name==='vxi_admin_check')return {data:location.search.includes('staff')};if(name==='vxi_guest_respond'){window.replies++;await new Promise(r=>setTimeout(r,100));j.rsvp_status=args.p_status;j.attending_count=args.p_count}return {data:j}}};
  window.supabase={createClient:()=>db};
@@ -216,6 +216,18 @@ let browser;
  await click('[data-action=event-experience]');
  assert.equal(await page.inputValue('[name=story]'),'2020 | First met | A wonderful day');
  await click('[data-action=modal-close]');
+ await page.goto(base+'#/customer/login');await page.waitForSelector('#customer-auth-form');
+ await page.fill('#customer-auth-form [name=email]','fake@example.com');
+ await page.locator('#customer-auth-form button[type=submit]').click();
+ await page.getByText('If this email can be used, check your inbox for a sign-in link.').waitFor();
+ assert.equal(await page.evaluate(()=>window.authRequests[0].options.emailRedirectTo),new URL(base).origin+'/?customer=1');
+ assert.equal(await page.evaluate(()=>window.authRequests[0].options.shouldCreateUser),false);
+ await page.goto(base+'?customer=1&fixtureAuthError=1#error=access_denied&error_code=otp_expired');
+ await page.getByText('This sign-in link could not be verified. Request a fresh link and try again.').waitFor();
+ assert.equal(await page.evaluate(()=>location.hash),'#/customer/login');
+ await page.goto(base+'?customer=1#access_token=fixture-no-secret&refresh_token=fixture-no-secret');
+ await page.waitForSelector('.page-head');
+ assert.equal(await page.evaluate(()=>location.hash),'#/customer');
  await page.goto(base+'?customer');
  await page.waitForSelector('.page-head');
  assert.ok(await page.getByText('My invitation requests').count());
